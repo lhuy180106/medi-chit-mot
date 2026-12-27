@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trắc Nghiệm Kinh Tế Học Thể Chế - Noel Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --christmas-red: #b91c1c;
+      --christmas-green: #047857;
+      --christmas-gold: #f59e0b;
+      --cream: #fffbeb;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #064e3b 0%, #0f172a 50%, #7f1d1d 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-noel {
+      font-family: 'Mountains of Christmas', cursive;
+    }
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .lights-bar {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 6px 0;
+      overflow: hidden;
+    }
+    .light-bulb {
+      width: 12px;
+      height: 18px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      position: relative;
+      animation: twinkle 1.8s infinite alternate ease-in-out;
+    }
+    .light-bulb::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 6px;
+      height: 5px;
+      background: #1f2937;
+      border-radius: 2px;
+    }
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.92); filter: brightness(0.8); }
+      100% { opacity: 1; transform: scale(1.08); filter: brightness(1.3); box-shadow: 0 0 12px currentColor; }
+    }
+    .candy-progress {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #dc2626,
+        #dc2626 10px,
+        #ffffff 10px,
+        #ffffff 20px
+      );
+      transition: width 0.35s ease;
+    }
+    .glass-card {
+      background: rgba(255, 251, 235, 0.96);
+      backdrop-filter: blur(10px);
+    }
+    .option-btn {
+      transition: all 0.2s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="text-slate-800 relative">
+  <!-- Canvas hiệu ứng tuyết rơi -->
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- Dây đèn Noel trên đỉnh -->
+  <div id="lightsBar" class="lights-bar relative z-10 bg-slate-950/60 border-b border-amber-500/30"></div>
+
+  <!-- Thông báo Toast (thay thế alert) -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-slate-900 text-amber-100 border border-amber-400/50 shadow-2xl px-4 py-3 text-sm font-medium"></div>
+
+  <!-- Màn hình Đăng nhập / Đăng ký bằng Mã sinh viên -->
+  <div id="authScreen" class="relative z-20 min-h-[calc(100vh-44px)] flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl shadow-2xl border-2 border-amber-400/60 p-6 sm:p-8">
+      <div class="text-center mb-6">
+        <div class="text-4xl mb-2">🎄</div>
+        <h1 class="font-noel text-4xl font-bold text-red-700 tracking-wide">Chào mừng mùa Giáng sinh!</h1>
+        <p class="text-slate-600 text-sm mt-1">Đăng nhập bằng mã sinh viên để lưu tiến độ & lịch sử điểm số</p>
+      </div>
+
+      <!-- Chuyển tab Đăng nhập / Đăng ký -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-amber-200/70 mb-5">
+        <button id="tabLoginBtn" type="button" class="py-2 rounded-xl text-sm font-bold transition bg-emerald-800 text-white shadow">Đăng nhập</button>
+        <button id="tabRegisterBtn" type="button" class="py-2 rounded-xl text-sm font-bold transition text-slate-700 hover:bg-amber-300/60">Đăng ký</button>
+      </div>
+
+      <form id="authForm" class="space-y-4">
+        <div id="authNameWrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tên hiển thị</label>
+          <input id="authNameInput" type="text" placeholder="Ví dụ: Nguyễn Văn A" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mã sinh viên</label>
+          <input id="authStudentIdInput" type="text" required inputmode="numeric" placeholder="Ví dụ: 24050436" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+          <input id="authPasswordInput" type="password" required minlength="6" placeholder="Ít nhất 6 ký tự" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <div id="authErrorMsg" class="hidden rounded-xl bg-red-100 border border-red-300 text-red-700 text-xs font-medium px-3 py-2.5"></div>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg transition">
+          🎄 Đăng nhập ngay
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Màn hình chào "Bắt đầu Luyện Tập Kinh Tế Thể Chế" sau khi đăng ký / đăng nhập -->
+  <div id="welcomeScreen" class="hidden relative z-20 min-h-[calc(100vh-44px)] flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-lg rounded-3xl shadow-2xl border-2 border-amber-400/60 p-6 sm:p-10 text-center">
+      <div class="text-5xl mb-3">🎅🎄</div>
+      <div class="inline-block px-3 py-1 rounded-full bg-emerald-800 text-white text-xs font-bold mb-3">
+        Đăng ký / Đăng nhập thành công
+      </div>
+      <h1 class="font-noel text-3xl sm:text-5xl font-bold text-red-700 leading-tight mb-3">
+        Bắt đầu Luyện Tập Kinh Tế Thể Chế
+      </h1>
+      <p id="welcomeUserText" class="text-slate-700 text-sm sm:text-base font-medium mb-6">
+        Sẵn sàng chinh phục trọn bộ 80 câu hỏi gốc với giải thích tiếng Việt chi tiết!
+      </p>
+      <div class="grid grid-cols-3 gap-2.5 mb-7 text-xs">
+        <div class="rounded-2xl bg-white border border-amber-200 p-3">
+          <div class="font-extrabold text-red-700 text-base">80</div>
+          <div class="text-slate-600 font-semibold">Câu hỏi gốc</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-amber-200 p-3">
+          <div class="font-extrabold text-emerald-700 text-base">100%</div>
+          <div class="text-slate-600 font-semibold">Nội dung nguyên bản</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-amber-200 p-3">
+          <div class="font-extrabold text-amber-600 text-base">Noel</div>
+          <div class="text-slate-600 font-semibold">Chủ đề & hiệu ứng</div>
+        </div>
+      </div>
+      <button id="startPracticeBtn" type="button" class="w-full py-3.5 rounded-2xl bg-red-700 hover:bg-red-600 text-white font-extrabold text-base shadow-xl transition">
+        🚀 Bắt đầu làm 80 câu hỏi
+      </button>
+    </div>
+  </div>
+
+  <!-- Giao diện chính của ứng dụng Trắc nghiệm -->
+  <div id="appContainer" class="hidden relative z-10 max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+    <!-- Header -->
+    <header class="glass-card rounded-3xl shadow-2xl border-2 border-amber-400/60 p-4 sm:p-6 mb-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-1 rounded-full bg-red-700 text-white text-xs font-bold">🎅 Noel Edition</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-800 text-white text-xs font-bold">80 Câu Hỏi Gốc</span>
+          </div>
+          <h1 class="font-noel text-3xl sm:text-4xl font-bold text-red-700 mt-1">
+            Kinh Tế Học Thể Chế (Institutional Economics)
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Giữ nguyên 100% nội dung gốc • Giải đáp & chú thích tiếng Việt • Đảo câu hỏi & đáp án
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="userBadge" class="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-bold text-slate-700">
+            👤 Khách
+          </div>
+          <button id="toggleSoundBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition">
+            🔔 Âm thanh: Bật
+          </button>
+          <button id="toggleSnowBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold transition">
+            ❄️ Tuyết: Bật
+          </button>
+          <button id="logoutBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-bold transition">
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab chuyển giữa Làm bài và Bảng điểm nhóm -->
+      <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-amber-300/60">
+        <button id="navQuizBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-red-700 text-white shadow transition">
+          📝 Làm bài trắc nghiệm
+        </button>
+        <button id="navAdminBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-100 text-slate-800 hover:bg-amber-200 border border-amber-300 transition">
+          🏆 Bảng điểm nhóm
+        </button>
+      </div>
+    </header>
+
+    <!-- Khu vực Trắc nghiệm -->
+    <section id="quizSection" class="space-y-5">
+      <!-- Thanh điều khiển chế độ & đảo câu hỏi -->
+      <div class="glass-card rounded-3xl shadow-xl border border-amber-400/50 p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+          <div class="flex flex-wrap gap-2">
+            <button id="modePracticeBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">
+              🎁 Chế độ Luyện tập
+            </button>
+            <button id="modeExamBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">
+              ⏱️ Chế độ Thi thử
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="shuffleQuestionsBtn" type="button" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold shadow transition">
+              🔀 Đảo câu hỏi
+            </button>
+            <button id="shuffleOptionsBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">
+              🎲 Đảo đáp án
+            </button>
+            <button id="resetOrderBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold shadow transition">
+              ↺ Thứ tự gốc
+            </button>
+            <button id="resetProgressBtn" type="button" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow transition">
+              🗑️ Làm lại từ đầu
+            </button>
+          </div>
+        </div>
+
+        <!-- Thống kê nhanh -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+          <div class="rounded-2xl bg-white border border-amber-200 p-3 text-center">
+            <div class="text-xs text-slate-500 font-semibold">Đã trả lời</div>
+            <div id="statAnswered" class="text-lg font-extrabold text-slate-800">0/80</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-center">
+            <div class="text-xs text-emerald-700 font-semibold">Trả lời đúng</div>
+            <div id="statCorrect" class="text-lg font-extrabold text-emerald-700">0</div>
+          </div>
+          <div class="rounded-2xl bg-red-50 border border-red-200 p-3 text-center">
+            <div class="text-xs text-red-700 font-semibold">Trả lời sai</div>
+            <div id="statWrong" class="text-lg font-extrabold text-red-700">0</div>
+          </div>
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-center">
+            <div class="text-xs text-amber-700 font-semibold">Độ chính xác</div>
+            <div id="statPercent" class="text-lg font-extrabold text-amber-700">0%</div>
+          </div>
+        </div>
+
+        <!-- Thanh tiến độ kẹo gậy -->
+        <div class="w-full h-3.5 rounded-full bg-slate-200 overflow-hidden border border-slate-300">
+          <div id="progressBar" class="candy-progress h-full w-0 rounded-full"></div>
+        </div>
+      </div>
+
+      <!-- Thẻ Câu hỏi chính -->
+      <div class="glass-card rounded-3xl shadow-2xl border-2 border-amber-400/60 p-5 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-amber-200">
+          <div class="flex items-center gap-2">
+            <span id="questionIndexBadge" class="px-3 py-1 rounded-full bg-red-700 text-white text-xs font-bold">Câu 1 / 80</span>
+            <span id="originalQBadge" class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-bold">Q1 gốc</span>
+            <button id="translateBtn" type="button" class="px-2.5 py-1 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow transition">
+              🌐 Dịch câu hỏi
+            </button>
+          </div>
+          <div id="examSubmitWrap" class="hidden">
+            <button id="submitExamBtn" type="button" class="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">
+              ✅ Nộp bài & Chấm điểm
+            </button>
+          </div>
+        </div>
+
+        <h2 id="questionText" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5"></h2>
+
+        <!-- Hộp hiển thị bản dịch tiếng Việt (tùy chọn bật/tắt) -->
+        <div id="translationBox" class="hidden mb-5 rounded-2xl bg-sky-50 border border-sky-200 p-4 text-sm text-sky-950 leading-relaxed"></div>
+
+        <div id="optionsContainer" class="space-y-3"></div>
+
+        <!-- Hộp Giải thích / Chú thích -->
+        <div id="explanationBox" class="hidden mt-5 rounded-2xl border-2 p-4 text-sm leading-relaxed"></div>
+
+        <!-- Nút điều hướng Trước / Sau -->
+        <div class="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-amber-200">
+          <button id="prevBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold transition disabled:opacity-40">
+            ← Câu trước
+          </button>
+          <div class="text-xs text-slate-500 hidden sm:block">Mẹo: Nhấn phím mũi tên ← / → để chuyển câu</div>
+          <button id="nextBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold shadow transition disabled:opacity-40">
+            Câu tiếp →
+          </button>
+        </div>
+      </div>
+
+      <!-- Lưới chọn nhanh 80 câu -->
+      <div class="glass-card rounded-3xl shadow-xl border border-amber-400/50 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-800">🎄 Danh sách 80 câu hỏi</h3>
+          <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>Đúng</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-600 inline-block"></span>Sai</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span>Đã chọn</span>
+          </div>
+        </div>
+        <div id="questionGrid" class="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-16 gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Khu vực Bảng điểm nhóm -->
+    <section id="adminSection" class="hidden space-y-5">
+      <div class="glass-card rounded-3xl shadow-2xl border-2 border-amber-400/60 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-red-700">🏆 Bảng điểm thành viên</h2>
+            <p class="text-xs text-slate-600">Theo dõi lịch sử làm bài được lưu trên trình duyệt này</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">
+              📥 Xuất CSV
+            </button>
+            <button id="clearHistoryBtn" type="button" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow transition">
+              Xóa lịch sử
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-amber-200 bg-white">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-amber-100 text-slate-800 font-bold">
+              <tr>
+                <th class="px-3 py-2.5">Thành viên</th>
+                <th class="px-3 py-2.5">Mã SV</th>
+                <th class="px-3 py-2.5">Chế độ</th>
+                <th class="px-3 py-2.5">Điểm</th>
+                <th class="px-3 py-2.5">Tỷ lệ</th>
+                <th class="px-3 py-2.5">Thời gian</th>
+              </tr>
+            </thead>
+            <tbody id="scoreboardBody" class="divide-y divide-amber-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-amber-100/80 text-xs mt-8 pb-6">
+      ✨ Chúc bạn ôn tập thật tốt môn Kinh tế học thể chế & một mùa Giáng sinh an lành! ✨
+    </footer>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. TRẠNG THÁI & HẰNG SỐ CHUNG
+    // ==============================
+    const LETTERS = ["A", "B", "C", "D"];
+    let authMode = "login";
+    let currentUser = null;
+    let quizMode = "practice"; // "practice" | "exam"
+    let examSubmitted = false;
+    let currentIndex = 0;
+    let userAnswers = {};
+    let soundEnabled = true;
+    let snowEnabled = true;
+    const translationCache = {};
+    let showTranslation = false;
+    const ORIGINAL_QUESTIONS = [
+      { id: 1, q: "Q1: What is a key function of adjustment clauses in relational contracts?", options: ["A. To prohibit changes regardless of altered trading conditions.", "B. To confirm all future contractual events were predicted.", "C. To establish procedures for responding to unforeseen circumstances.", "D. To prevent communication after the agreement is signed."], answer: 2, exp: "Điều khoản điều chỉnh (adjustment clauses) trong hợp đồng quan hệ giúp thiết lập quy trình phản ứng và thích nghi khi có tình huống bất ngờ xảy ra." },
+      { id: 2, q: "Q2: Which statement best describes individuals under bounded rationality?", options: ["A. They select randomly because meaningful reasoning is impossible.", "B. They reason with limited information and cognitive capacity.", "C. They possess complete foresight about all future events.", "D. They choose without responding to any economic incentives."], answer: 1, exp: "Duy lý có giới hạn (bounded rationality) nghĩa là con người vẫn suy luận có mục đích nhưng bị giới hạn bởi thông tin và năng lực nhận thức." },
+      { id: 3, q: "Q3: Residual rights of control are:", options: ["A. Payment rights fixed by an agreed employment contract", "B. Compensation rights established by a fixed repayment contract", "C. Voting powers explicitly assigned through written managerial delegation", "D. Decision rights over asset uses not explicitly specified by contract"], answer: 3, exp: "Quyền kiểm soát còn lại (residual rights of control) là quyền ra quyết định đối với việc sử dụng tài sản trong những trường hợp không được quy định rõ trong hợp đồng." },
+      { id: 4, q: "Q4: In team-production approach, a residual-claimant monitor helps to:", options: ["A. Separate monitoring rewards from the performance of the team", "B. Make joint production outcomes independent of individual employee effort", "C. Eliminate the additional output generated by joint team production", "D. Reduce shirking when individual contributions are difficult to measure"], answer: 3, exp: "Người giám sát hưởng phần dư (residual-claimant monitor) có động lực giám sát hiệu quả, giúp giảm tình trạng lười biếng/ỷ lại (shirking) khi khó đo lường đóng góp cá nhân." },
+      { id: 5, q: "Q5: Which is an informal institutional constraint", options: ["A. A legal requirement governing corporate financial disclosure", "B. A customary social expectation against breaking contractual promises", "C. A formal licensing regulation governing business entry", "D. A written constitutional rule protecting private ownership"], answer: 1, exp: "Thể chế phi chính thức (informal institution) là các chuẩn mực xã hội, tập quán, kỳ vọng chung như việc giữ lời hứa trong hợp đồng." },
+      { id: 6, q: "Q6: Which factor is relevant when comparing governance arrangements in NIE?", options: ["A. Supplier size without reference to transaction characteristics.", "B. Contract length without consideration of actual performance", "C. Combined production costs and transaction – governance costs", "D. Quoted purchase prices without related coordination expenses."], answer: 2, exp: "Trong Kinh tế học thể chế mới (NIE), việc so sánh các cấu trúc quản trị phải dựa trên tổng chi phí sản xuất cộng với chi phí giao dịch/quản trị." },
+      { id: 7, q: "Q7: Why do organized markets require governance", options: ["A. Exchange depends on participation, payment, and dispute – resolution rules", "B. Prices eliminate information problems and the costs of enforcement", "C. Traders share identical interests and require no behavioral constraints", "D. Market creation avoids investment and the associated sunk costs"], answer: 0, exp: "Thị trường có tổ chức cần quản trị vì giao dịch phụ thuộc vào các quy tắc tham gia, thanh toán và giải quyết tranh chấp." },
+      { id: 8, q: "Q8: Which pair is associated with OIE in the historical overview", options: ["A. Thorstein Veblen and John R. Commons", "B. Herbert A.Simon and Oliver Williamsion", "C. Ronald H. Coase and Oliver Williamsion", "D. Doughglass C. North and Elinor Ostrom"], answer: 0, exp: "Kinh tế học thể chế cũ (OIE) gắn liền với Thorstein Veblen và John R. Commons." },
+      { id: 9, q: "Q9: Why may a firm’s expansion increase internal governance costs", options: ["A. Internal coordination preserves market incentives without changing administrative", "B. Expansion removes information – processing limits from internal managerial decision", "C. Integration eliminates bureaucratic costs when transactions enter the hierarchy.", "D. Complexity and weaker incentives can increase internal governance costs"], answer: 3, exp: "Khi doanh nghiệp mở rộng, sự phức tạp hành chính và động lực thị trường yếu đi có thể làm tăng chi phí quản trị nội bộ." },
+      { id: 10, q: "Q10: Which statement best describes the NIE approach to institution?", options: ["A. Institutional change is explained through choices, incentives, and historical context", "B. Institutional evolve independently of interactions between organization and rules", "C. Institutional must remain excluded from all formal economic models", "D. Institutional influence economic behavior only when transactions are costless"], answer: 0, exp: "NIE giải thích sự thay đổi thể chế thông qua lựa chọn, động lực kinh tế và bối cảnh lịch sử." },
+      { id: 11, q: "Q11: How can trust reduce transaction costs?", options: ["A. By reducing necessary drafting, verification, and monitoring efforts.", "B. By making written agreements irrelevant to legal enforcement.", "C. By guaranteeing that opportunistic behavior cannot ever occur.", "D. By eliminating physical production costs throughout the relationship"], answer: 0, exp: "Niềm tin giúp giảm chi phí giao dịch nhờ giảm bớt nỗ lực soạn thảo, xác minh và giám sát." },
+      { id: 12, q: "Q12: Central-government institutions primarily:", options: ["A. Determine aggregate capacity through technical production parameters.", "B. Constrain choice by using political authority.", "C. Specialize resource production across different social markets.", "D. Support compliance with agreements between transacting parties."], answer: 1, exp: "Thể chế chính quyền trung ương chủ yếu giới hạn lựa chọn thông qua quyền lực chính trị." },
+      { id: 13, q: "Q13: Which statement best distinguishes organizations from markets?", options: ["A. Organizations execute public policies, while institutions execute private bodies.", "B. Organizations and institutions denote the same social arrangements.", "C. Organizations provide actor-based coordination, while institutions provide collective enforceability.", "D. Organizations pursue collective objectives within an institutional framework"], answer: 3, exp: "Tổ chức (organizations) theo đuổi các mục tiêu chung trong khuôn khổ thể chế (institutional framework)." },
+      { id: 14, q: "Q14: Which institutional feature can shift the returns to education?", options: ["A. Predictable rewards and productive opportunities for graduates.", "B. Transparent recruitment and merit-based access to employment.", "C. Weak accountability and poorly aligned educational incentives.", "D. Credible enforcement and effective oversight of teaching."], answer: 2, exp: "Trách nhiệm giải trình yếu kém và động lực giáo dục lệch lạc làm thay đổi (suy giảm) tỷ suất sinh lợi của giáo dục." },
+      { id: 15, q: "Q15. What is the economic function of a contractual hostage or bond?", options: ["A. To prevent investments specific to a trading relationship.", "B. To eliminate communication between the parties after signing.", "C. To remove uncertainty about all future market demand.", "D. To raise defection costs and make commitments credible."], answer: 3, exp: "Cơ chế đặt cọc/con tin hợp đồng giúp tăng chi phí của việc phá vỡ cam kết và làm cho cam kết trở nên đáng tin cậy hơn." },
+      { id: 16, q: "Q16. Which statement describes formal authority?", options: ["A. Effective influence based on superior technical information.", "B. Personal influence arising from informal social connections.", "C. The officially granted right to make organizational decisions.", "D. Practical control acquired through specialized business knowledge."], answer: 2, exp: "Quyền lực chính thức (formal authority) là quyền được trao một cách chính thức để đưa ra các quyết định trong tổ chức." },
+      { id: 17, q: "Q17. What dees treating institutions as endogenous mean?", options: ["A. Institutional arrangements remain fixed throughout every possible economic analysis.", "B. Institutional emergence and change are explained within the analysis.", "C. Institutional development occurs independently of economic choices and incentives.", "D. Institutional factors are excluded when explaining observed economic behavior."], answer: 1, exp: "Xem thể chế là nội sinh (endogenous) nghĩa là sự hình thành và thay đổi của thể chế được giải thích ngay trong khuôn khổ phân tích." },
+      { id: 18, q: "Q18. What is the institutional dilemma of the state?", options: ["A. Coercive capacity operates independently of contractual rights protection.", "B. Coercive enforcement capabilities can protect rights or undermine them.", "C. Public enforcement eliminates the risk of arbitrary intervention.", "D. Tax collection depends on transactions being entirely costless."], answer: 1, exp: "Nghịch lý thể chế của nhà nước: năng lực cưỡng chế vừa có thể bảo vệ quyền tài sản/hợp đồng, vừa có thể xâm phạm chúng." },
+      { id: 19, q: "Q19. Inclusive economic institutions are associated with:", options: ["A. Broad opportunities to participate, invest, and compete.", "B. Permanent exclusion of entrants from productive activities.", "C. Preferential opportunities determined mainly by political connections.", "D. Guaranteed success for each individual investment project."], answer: 0, exp: "Thể chế kinh tế dung hợp (inclusive) tạo cơ hội rộng rãi để tham gia, đầu tư và cạnh tranh." },
+      { id: 20, q: "Q20. Why does NIE study institutions?", options: ["A. They replace individual behavior as an analytical concern.", "B. They shape economic incentives and costs within market exchange.", "C. They matter exclusively in economies with public ownership.", "D. They guarantee efficient outcomes for every economic exchange."], answer: 1, exp: "NIE nghiên cứu thể chế vì chúng định hình động lực kinh tế và chi phí trong trao đổi thị trường." },
+      { id: 21, q: "Q21. Which statement best describes relational contracting?", options: ["A. Internal coordination conducted through a single managerial hierarchy.", "B. Anonymous exchange coordinated through separate one-off purchase orders.", "C. Continuing cooperation supported by procedures for unforeseen contractual adjustment", "D. Complete specification supported by foresight of every contingency."], answer: 2, exp: "Hợp đồng quan hệ (relational contracting) dựa trên sự hợp tác liên tục cùng các quy trình điều chỉnh khi phát sinh biến cố bất ngờ." },
+      { id: 22, q: "Q22. Real authority arises primarily from:", options: ["A. Restricted delegation arising from a written organizational authority rule.", "B. Effective decision control arising from relevant information and expertise.", "C. Legal ownership arising from purchasing every organizational production input.", "D. Official decision rights arising from a formally assigned position"], answer: 1, exp: "Quyền lực thực tế (real authority) phát sinh từ khả năng kiểm soát quyết định nhờ có thông tin và chuyên môn phù hợp." },
+      { id: 23, q: "Q23. Which item is am ex ante transaction cost?", options: ["A. Monitoring delivery performance after signing the agreement.", "B. Revolving contractual disputes after completing a delivery.", "C. Renegotiating contractual terms following an unexpected shock.", "D. Negotiating contract terms before signing the agreement."], answer: 3, exp: "Chi phí giao dịch trước ký kết (ex ante) bao gồm đàm phán điều khoản hợp đồng trước khi ký." },
+      { id: 24, q: "Q24. Why can market makers face lock in?", options: ["A. Market organization requires no prior investment in attracting trading participants.", "B. Market infrastructure retains equal value across unrelated alternative trading uses.", "C. Market-building investments may have limited value in alternative uses.", "D. Trading rules eliminate the sunk costs of building organized markets."], answer: 2, exp: "Nhà tạo lập thị trường dễ bị khóa chặt (lock-in) vì các khoản đầu tư xây dựng thị trường có giá trị hạn chế trong các mục đích thay thế khác." },
+      { id: 25, q: "Q25. Which issue is central to principal-agent theory?", options: ["A. Calculating natural resource reserves without considering contractual incentives or information.", "B. Aligning incentives when information and actions are imperfectly observable.", "C. Selecting production technology when information and effort are fully observable.", "D. Assigning identical job files to eliminate conflicts between contractual parties."], answer: 1, exp: "Lý thuyết người ủy nhiệm – người đại diện (principal-agent) tập trung vào việc điều chỉnh động lực khi thông tin và hành động không thể quan sát hoàn hảo." },
+      { id: 26, q: "Q26. Why do property rights matter economically?", options: ["A. They allocate responsibility for costs and entitlement to resource benefits.", "B. They prevent voluntary transfers between willing resource owners.", "C. They determine only the physical durability of resources.", "D. They remove monitoring requirements from every resource transaction."], answer: 0, exp: "Quyền tài sản quan trọng vì chúng phân bổ trách nhiệm đối với chi phí và quyền hưởng lợi ích từ nguồn lực." },
+      { id: 27, q: "Q27. Which set matches the NIE methods highlighted in the OIE-NIE comparison?", options: ["A. Accounting records excluding institutions and behavioral economic explanations.", "B. Game-theoretic models, econometric analysis, and experimental methods.", "C. Engineering tests excluding incentives and economic decision processes.", "D. Historical description excluding formal models and quantitative analysis."], answer: 1, exp: "NIE sử dụng các phương pháp phân tích hiện đại: lý thuyết trò chơi, kinh tế lượng và thực nghiệm." },
+      { id: 28, q: "Q28. Property rights primarily define:", options: ["A. People's rights concerning the use of scarce resources.", "B. Product’s purchase prices recorded in the sales invoices.", "C. Factories technical capacity to produce physical output.", "D. Objects' physical traits governing their use."], answer: 0, exp: "Quyền tài sản chủ yếu xác định quyền của con người đối với việc sử dụng các nguồn lực khan hiếm." },
+      { id: 29, q: "Q29. Why are real-world contracts often incomplete?", options: ["A. Foreseeing and specifying every contingency is costly or impossible.", "B. A written price automatically resolves every possible future dispute.", "C. Contracting parties possess identical information about every relevant action", "D. Future states can be fully specified and verified without cost"], answer: 0, exp: "Hợp đồng thực tế thường không đầy đủ vì việc dự báo và quy định mọi tình huống tương lai là quá tốn kém hoặc bất khả thi." },
+      { id: 30, q: "Q30. Which item is a production cost rather than a transaction cost?", options: ["A. Comparing supplier offers before negotiating a purchase agreement.", "B. Checking whether suppliers comply with contractual delivery requirements", "C. Purchasing raw materials used to manufacture the product.", "D. Drafting the contractual provisions governing an agreed purchase."], answer: 2, exp: "Mua nguyên vật liệu để sản xuất là chi phí sản xuất (production cost), không phải chi phí giao dịch." },
+      { id: 31, q: "Q31. In NIE, the firm is primarily analyzed as:", options: ["A. A governance structure for coordinating economic transactions", "B. A costless mechanism for replacing market coordination", "C. A production function for transforming physical inputs", "D. A structure whose boundaries exclude governance considerations"], answer: 0, exp: "Trong NIE, doanh nghiệp được phân tích chủ yếu như một cấu trúc quản trị (governance structure) để điều phối các giao dịch kinh tế." },
+      { id: 32, q: "Q32. Which pair correctly identifies formal and informal institutions?", options: ["A. Production equipment and physical transport infrastructure, respectively", "B. Formally enacted laws and shared social conventions, respectively", "C. Private firms and public university organizations, respectively", "D. Shared traditional customs and formally enacted laws, respectively"], answer: 1, exp: "Thể chế chính thức là luật pháp được ban hành; thể chế phi chính thức là các quy ước xã hội chia sẻ chung." },
+      { id: 33, q: "Q33. What is meant by institutional complementarity?", options: ["A. The effectiveness of one institution depends on complementary institutional arrangements", "B. Institutional outcomes remain identical across different supporting arrangements", "C. Formal rules function effectively without credible enforcement capacity", "D. Each institution performs independently of its surrounding framework"], answer: 0, exp: "Tính bổ sung thể chế (institutional complementarity) nghĩa là hiệu quả của một thể chế phụ thuộc vào các thể chế bổ trợ khác." },
+      { id: 34, q: "Q34. Which statement correctly distinguishes private property from open access", options: ["A. Private property lacks decision rights, open access guarantees collective enforcement", "B. Private property assigns enforceable rights, open access lacks effective exclusion", "C. Private property requires public ownership, open access requires private ownership", "D. Private property prevents exclusion; open access assigns exclusive private ownership"], answer: 1, exp: "Tư hữu (private property) gán quyền có thể thực thi; tiếp cận tự do (open access) thiếu khả năng loại trừ hiệu quả." },
+      { id: 35, q: "Q35: Which statement about OIE is most accurate?", options: ["A. It explains economic outcomes through costless contractual exchange close.", "B. It excludes social relationships when interpreting observed economic behavior.", "C. It assumes economic institutions possess no meaningful historical roots.", "D. It emphasizes habits, culture, and historical economic processes."], answer: 3, exp: "Kinh tế học thể chế cũ (OIE) nhấn mạnh thói quen, văn hóa và các quá trình kinh tế lịch sử." },
+      { id: 36, q: "Q36. Which definition best captures opportunism in Wiliamson's framework?", options: ["A. Self-interest pursed through transparent and voluntary exchange.", "B. Decisions taken with incomplete knowledge but no deception.", "C. The pursuit of self-interest through guile or strategic deception.", "D. Disagreements arising from honestly different contractual interpretations."], answer: 2, exp: "Hành vi cơ hội (opportunism) theo Williamson là theo đuổi lợi ích cá nhân bằng sự gian dối hoặc đánh lừa có tính chiến lược." },
+      { id: 37, q: "Q37. Coercion-constraining institutions primarily aim to:", options: ["A. Specify all future contingencies io complete contractual agreements.", "B. Constrain the abuse of power by actors possessing coercive authority.", "C. Determine physical productivity through technical production equipment parameters.", "D. Enforce private contractual commitments between independent transacting parties."], answer: 1, exp: "Thể chế hạn chế cưỡng chế (coercion-constraining) nhằm kiềm chế sự lạm dụng quyền lực của những chủ thể nắm quyền cưỡng chế." },
+      { id: 38, q: "Q38. Which statement best describes a bundle of property rights?", options: ["A. A purchase price specifies every resource right being transferred.", "B. Use, income, control, and transfer rights can be separated.", "C. All rights over resources must belong to one person.", "D. Physical possession grants all decision rights over the resource."], answer: 1, exp: "Gói quyền tài sản (bundle of property rights) gồm các quyền sử dụng, thu nhập, kiểm soát và chuyển nhượng có thể tách rời nhau." },
+      { id: 39, q: "Q39. Which sequence captures the development mechanism emphasized in Chapter 4?", options: ["A. Formal legislation guarantees productivity without effective implementation.", "B. Investment determines productivity independently of institutional incentives.", "C. Institutions affect growth through resource endowments alone.", "D. Institutions shape incentives, investment, and productivity."], answer: 3, exp: "Cơ chế phát triển: Thể chế định hình động lực → thúc đẩy đầu tư → nâng cao năng suất." },
+      { id: 40, q: "Q40. Why can macroeconomic reforms fail to produce their intended results?", options: ["A. Policy continuity that operates independently of institutional arrangements.", "B. Policy announcements that automatically deliver their intended effects.", "C. Weak implementation capacity, enforcement, and political incentives.", "D. Natural resource shortages that explain every macroeconomic policy failure."], answer: 2, exp: "Cải cách vĩ mô dễ thất bại do năng lực thực thi yếu, thiếu cơ chế cưỡng chế và động lực chính trị không phù hợp." },
+      { id: 41, q: "Q41. Which assumption does NIE relax relative to the frictionless neoclassical benchmark?", options: ["A. The assumption of scarce resources.", "B. The assumption of costless transactions.", "C. The relevance of economic incentives.", "D. The possibility of voluntary exchange."], answer: 1, exp: "NIE nới lỏng giả định giao dịch không tốn chi phí (costless transactions) của kinh tế học tân cổ điển." },
+      { id: 42, q: "Q42. Asset specificity refers to:", options: ["A. Investment losing substantial value outside its intended relationship.", "B. Equipment losing physical durability through intensive daily operation.", "C. Equipment gaining general usefulness through standardized technical design.", "D. Investment retaining equal value across unrelated trading relationships."], answer: 0, exp: "Tính đặc thù của tài sản (asset specificity) là việc khoản đầu tư mất giá trị đáng kể nếu đưa ra ngoài mối quan hệ giao dịch ban đầu." },
+      { id: 43, q: "Q43. What is a principal function of institutions in North's framework?", options: ["A. To guarantee efficiency in every institutional arrangement.", "B. To remove the need for learning and economic adaptation.", "C. To eliminate conflicting interests between economic participants.", "D. To structure interaction and reduce behavioral uncertainty."], answer: 3, exp: "Theo Douglass North, chức năng chính của thể chế là cấu trúc hóa sự tương tác và giảm bất định về hành vi." },
+      { id: 44, q: "Q44. What constitutes institutional infrastructure for an organized market?", options: ["A. Trading rules, payment systems, and dispute-resolution mechanisms.", "B. Advertising budgets, promotional messages, and brand recognition measures.", "C. Population figures, household sizes, and demographic-growth measures.", "D. Product quantities, warehouse dimensions, and transport-capacity measures."], answer: 0, exp: "Hạ tầng thể chế của thị trường có tổ chức gồm quy tắc giao dịch, hệ thống thanh toán và cơ chế giải quyết tranh chấp." },
+      { id: 45, q: "Q45. In contract theory, moral hazard refers to:", options: ["A. Verified outcomes triggering payments under agreed terms.", "B. Hidden actions affecting another party after contracting.", "C. Observable prices affecting negotiation before partner selection.", "D. Hidden characteristics affecting partner selection before contracting."], answer: 1, exp: "Rủi ro đạo đức (moral hazard) là các hành động ẩn (hidden actions) ảnh hưởng đến bên kia sau khi đã ký hợp đồng." },
+      { id: 46, q: "Q46. Which is an ex post transaction cost", options: ["A. Comparing supplier offers before selecting a contractual partner", "B. Monitoring agreed quality after the contract is signed", "C. Drafting purchase provisions before concluding a contractual agreement", "D. Searching for potential suppliers before a contract is signed"], answer: 1, exp: "Chi phí giao dịch sau ký kết (ex post) gồm việc giám sát chất lượng đã thỏa thuận sau khi ký hợp đồng." },
+      { id: 47, q: "Q47. In the zero-transaction-cost Coase benchmark, clearly defined rights and costless bargaining can:", options: ["A. Guarantee identical income distribution under different initial rights assignments.", "B. Prove rights assignments irrelevant when transaction costs are positive.", "C. Remove the need to define any enforceable initial property rights.", "D. Support efficient allocation despite different initial rights assignments."], answer: 3, exp: "Theo định lý Coase (khi chi phí giao dịch bằng 0), phân bổ hiệu quả vẫn đạt được bất kể quyền tài sản ban đầu được giao cho ai." },
+      { id: 48, q: "Q48. Which institutional condition can reduce the contribution of investment to growth?", options: ["A. Transparent market access and predictable licensing procedures.", "B. Credible ownership protection and impartial dispute resolution.", "C. Uncertain property rights protection and weak contract enforcement.", "D. Accountable public administration and dependable implementation of regulations."], answer: 2, exp: "Quyền tài sản thiếu chắc chắn và thực thi hợp đồng yếu làm giảm đóng góp của đầu tư vào tăng trưởng." },
+      { id: 49, q: "Q49. Why can unpredictable administrative decisions discourage investment?", options: ["A. They increase uncertainty about the returns investors can retain.", "B. They strengthen security of every property right held by investors.", "C. They guarantee enforcement of all long-term private investment agreements.", "D. They eliminate the administrative costs of complying with regulations."], answer: 0, exp: "Quyết định hành chính khó lường làm tăng bất định về phần lợi nhuận mà nhà đầu tư có thể giữ lại." },
+      { id: 50, q: "Q50. What is the characteristic governance mechanism within a hierarchy?", options: ["A. Routine litigation and external judicial intervention.", "B. Administrative direction and internal organizational authority.", "C. Undefined obligations and unassigned organizational authority.", "D. Anonymous prices and independent spot-market transactions."], answer: 1, exp: "Cơ chế quản trị đặc trưng trong hệ thống cấp bậc (hierarchy/firm) là chỉ đạo hành chính và thẩm quyền nội bộ." },
+      { id: 51, q: "Q51. In North's distinction, a university is:", options: ["A. An informal norm governing all educational relationships.", "B. A transaction cost preceding each contractual agreement.", "C. A constitutional rule defining enforceable property rights.", "D. An organization operating within an institutional framework."], answer: 3, exp: "Theo phân biệt của North, trường đại học là một tổ chức (organization) hoạt động trong khuôn khổ thể chế." },
+      { id: 52, q: "Q52. According to Douglass North, institutions are best defined as:", options: ["A. Groups of people pursuing common objectives.", "B. Buildings and facilities supporting public administration.", "C. Rules and constraints structuring human interaction.", "D. Agencies and departments administering public services."], answer: 2, exp: "Douglass North định nghĩa thể chế là các quy tắc và ràng buộc cấu trúc hóa sự tương tác của con người ('luật chơi')." },
+      { id: 53, q: "Q53. What makes a resource a common-pool resource?", options: ["A. Rival resource use combined with difficult or costly exclusion.", "B. Non-rival use combined with easy and inexpensive exclusion.", "C. Public ownership combined with centralized national managerial control.", "D. Unrestricted entry combined with legally guaranteed individual ownership."], answer: 0, exp: "Nguồn lực chung (common-pool resource) có tính cạnh tranh khi sử dụng (rival) và khó/tốn kém để loại trừ (difficult exclusion)." },
+      { id: 54, q: "Q54. Which statement best distinguishes OIE from NIE?", options: ["A. OIE stresses formal modeling; NIE rejects analytical models.", "B. OIE stresses individual optimization; NIE stresses collective habits.", "C. OIE stresses contractual efficiency; NIE rejects transaction analysis.", "D. OIE stresses historical habits; NIE stresses governance incentives."], answer: 3, exp: "OIE nhấn mạnh thói quen lịch sử; NIE nhấn mạnh động lực và cơ chế quản trị." },
+      { id: 55, q: "Q55. Which comparison of OIE and NIE is correct?", options: ["A. NIE alone recognizes institutional change as an economic process.", "B. Both reject incentives as explanations for observed economic behavior.", "C. Both study institutions but differ in emphasis and methods.", "D. OIE alone recognizes social rules as influences on behavior."], answer: 2, exp: "Cả OIE và NIE đều nghiên cứu thể chế nhưng khác nhau về trọng tâm và phương pháp." },
+      { id: 56, q: "Q56. According to North's distinction, which is an organization rather than a rule or constraint?", options: ["A. An established trust convention.", "B. A contract-enforcement legal rule.", "C. The International Monetary Fund.", "D. An organizational conduct code."], answer: 2, exp: "Quỹ Tiền tệ Quốc tế (IMF) là một tổ chức (người chơi), không phải quy tắc hay ràng buộc." },
+      { id: 57, q: "Q57. Which combination best describes embedded autonomy?", options: ["A. Business consultation combined with the absence of performance discipline.", "B. Political favoritism combined with unconditional support for connected firms.", "C. Bureaucratic independence combined with productive information links to business.", "D. Bureaucratic isolation combined with restricted information flows from business."], answer: 2, exp: "Tính tự chủ gắn kết (embedded autonomy) kết hợp sự độc lập của bộ máy hành chính với mối liên kết thông tin hiệu quả với doanh nghiệp." },
+      { id: 58, q: "Q58. Which term describes unequal access to relevant information between transacting parties?", options: ["A. Economies of scale.", "B. Fiscal decentralization.", "C. Asset specificity.", "D. Asymmetric information."], answer: 3, exp: "Thông tin bất cân xứng (asymmetric information) mô tả việc tiếp cận thông tin không đồng đều giữa các bên giao dịch." },
+      { id: 59, q: "Q59. How can weak governance affect the economic returns to education?", options: ["A. It makes educational quality irrelevant to human-capital formation.", "B. It removes the need for accountability in educational institutions.", "C. It weakens learning and the productive use of skills.", "D. It guarantees productivity gains matching further education spending."], answer: 2, exp: "Quản trị yếu làm suy giảm chất lượng học tập và hiệu quả sử dụng kỹ năng trong thực tế." },
+      { id: 60, q: "Q60. Private ordering relies primarily on:", options: ["A. Rules and sanctions administered by trading participants.", "B. Court decisions issued for each individual transaction.", "C. Promises guaranteeing that trust is never abused.", "D. Interactions proceeding without rules or sanctioning procedures."], answer: 0, exp: "Trật tự tư nhân (private ordering) dựa chủ yếu vào các quy tắc và chế tài do chính các bên tham gia giao dịch vận hành." },
+      { id: 61, q: "Q61. What does the right of exclusion allow a rights holder to do?", options: ["A. Guarantee equal resale values across every alternative resource use.", "B. Determine income received by all other resource users.", "C. Restrict unauthorized access to or use of resources.", "D. Eliminate all costs of enforcing resource access restrictions."], answer: 2, exp: "Quyền loại trừ (right of exclusion) cho phép chủ sở hữu hạn chế sự tiếp cận hoặc sử dụng trái phép đối với nguồn lực." },
+      { id: 62, q: "Q62. Institutional economics primarily examines:", options: ["A. How social rules shape economic behavior and outcomes.", "B. How physical inputs undergo technical transformation during production.", "C. How accounting records determine depreciation of production machinery.", "D. How individual consumption occurs outside any social relationships."], answer: 0, exp: "Kinh tế học thể chế nghiên cứu cách các quy tắc xã hội định hình hành vi và kết quả kinh tế." },
+      { id: 63, q: "Q63. Which set contains the three main analytical domains of NIE?", options: ["A. Trade flows, exchange rates, and tariff theory.", "B. Business cycles, aggregate demand, and monetary theory.", "C. Production costs, consumer demand, and pricing theory.", "D. Transaction costs, property rights, and contract theory."], answer: 3, exp: "Ba trụ cột phân tích chính của NIE là: Chi phí giao dịch, Quyền tài sản và Lý thuyết hợp đồng." },
+      { id: 64, q: "Q64. What distinguishes post-contractual opportunism?", options: ["A. Hidden characteristics affecting selection before an agreement is made.", "B. Fully specified adjustments implemented without any opportunistic behavior.", "C. Honest forecasting errors occurring before an agreement is signed.", "D. Strategic exploitation of contractual relationships following an agreement."], answer: 3, exp: "Hành vi cơ hội sau ký kết (post-contractual opportunism) là việc khai thác có tính chiến lược mối quan hệ hợp đồng sau khi đã ký." },
+      { id: 65, q: "Q65. Why does uncertainty contribute to contractual incompleteness?", options: ["A. Parties cannot anticipate and specify every future circumstance.", "B. Parties possess complete foresight about future circumstances.", "C. Future actions are always observable without verification costs.", "D. Every contract must contain identical and unchanging provisions."], answer: 0, exp: "Sự bất định khiến hợp đồng không đầy đủ vì các bên không thể lường trước và quy định mọi tình huống tương lai." },
+      { id: 66, q: "Q66. In Commons' institutional approach, a transaction involves:", options: ["A. Reallocating property rights within social and legal institutions.", "B. Moving physical products between separate geographical locations.", "C. Transforming physical inputs through improved technological processes.", "D. Exchanging commodities independently of legal and social relationships."], answer: 0, exp: "Theo John R. Commons, giao dịch là sự chuyển giao/phân bổ lại quyền tài sản trong khuôn khổ thể chế xã hội và pháp lý." },
+      { id: 67, q: "Q67. What does relational contracting emphasize?", options: ["A. Internal direction within one integrated managerial hierarchy.", "B. Anonymous exchange through independent one-off purchase agreements.", "C. Complete foresight covering every future contractual contingency.", "D. Continuing cooperation and adaptive coordination within an ongoing relationship."], answer: 3, exp: "Hợp đồng quan hệ nhấn mạnh sự hợp tác liên tục và điều phối thích nghi trong một mối quan hệ dài hạn." },
+      { id: 68, q: "Q68. Which statement best describes transaction costs?", options: ["A. Costs of arranging, monitoring, and enforcing transactions.", "B. Charges calculated on the value of reported profits.", "C. Costs of converting materials into finished products.", "D. Payments transferring ownership of the purchased goods."], answer: 0, exp: "Chi phí giao dịch là chi phí sắp xếp, giám sát và thực thi các giao dịch." },
+      { id: 69, q: "Q69. Which statement distinguishes adverse selection from moral hazard?", options: ["A. Adverse selection concerns hidden information; moral hazard concerns hidden action.", "B. Adverse selection concerns hidden action; moral hazard concerns hidden information.", "C. Adverse selection concerns observable prices; moral hazard concerns observable payments.", "D. Adverse selection concerns production costs; moral hazard concerns financing costs."], answer: 0, exp: "Lựa chọn bất lợi (adverse selection) liên quan đến thông tin ẩn trước ký kết; rủi ro đạo đức (moral hazard) liên quan đến hành động ẩn sau ký kết." },
+      { id: 70, q: "Q70. What primarily characterizes hybrid governance?", options: ["A. Anonymous spot prices coordinate transactions without ongoing safeguards.", "B. Mandatory merger combines independent parties within one legal entity.", "C. Managerial authority coordinates transactions within one integrated organization.", "D. Contractual safeguards coordinate exchange between legally independent parties."], answer: 3, exp: "Quản trị lai (hybrid governance) sử dụng các biện pháp bảo vệ hợp đồng để điều phối trao đổi giữa các bên độc lập về pháp lý." },
+      { id: 71, q: "Q71. In principal-agent relationships, monitoring primarily aims to:", options: ["A. Make the principal and agent share identical personal preferences.", "B. Reduce contractual problems caused by actions the principal cannot directly observe.", "C. Ensure that measured output depends exclusively on agent effort.", "D. Remove every need to align incentives through compensation design."], answer: 1, exp: "Giám sát nhằm giảm thiểu vấn đề hợp đồng phát sinh từ những hành động mà người ủy nhiệm không thể quan sát trực tiếp." },
+      { id: 72, q: "Q72. Why can reputation support contractual compliance?", options: ["A. Good reputation removes the benefits generated by continued cooperation.", "B. Future business remains independent of observed past contractual behavior.", "C. Reputation guarantees error-free behavior in every future transaction.", "D. Misconduct can reduce future business and cooperation benefits."], answer: 3, exp: "Danh tiếng hỗ trợ tuân thủ hợp đồng vì hành vi sai trái có thể làm mất cơ hội kinh doanh và lợi ích hợp tác trong tương lai." },
+      { id: 73, q: "Q73. Forbearance contracting within a firm refers to:", options: ["A. Coordinating internal decisions through anonymous spot-market exchanges.", "B. Referring routine disagreements to external judicial litigation.", "C. Removing managerial authority from all coordinated operational decisions.", "D. Resolving internal disputes through organizational administrative authority."], answer: 3, exp: "Hợp đồng khoan nhượng (forbearance contracting) trong doanh nghiệp nghĩa là giải quyết tranh chấp nội bộ thông qua thẩm quyền hành chính thay vì kiện ra tòa." },
+      { id: 74, q: "Q74. In the NIE perspective used in Chapter 3, firms, organized markets, and the state share which feature?", options: ["A. They eliminate information problems and economic externalities.", "B. They use identical mechanisms for contractual enforcement.", "C. They coordinate transactions through governance arrangements.", "D. They operate without behavioral rules or sanctions."], answer: 2, exp: "Doanh nghiệp, thị trường có tổ chức và nhà nước đều điều phối các giao dịch thông qua các cơ chế/cấu trúc quản trị." },
+      { id: 75, q: "Q75. Which statement describes a common-property regime?", options: ["A. A user group lacks authority to monitor or sanction.", "B. A defined group governs resource use through shared rules.", "C. Unrestricted users access resources without enforceable entry rules.", "D. An individual owner alone holds all resource decision rights."], answer: 1, exp: "Chế độ sở hữu chung (common-property regime) là khi một nhóm xác định quản lý việc sử dụng nguồn lực bằng các quy tắc chung." },
+      { id: 76, q: "Q76. Why can high asset specificity create a hold-up hazard?", options: ["A. Specific investments make future contractual adjustments entirely unnecessary.", "B. Specific investments weaken the investor's outside bargaining options.", "C. Specific investments prevent dependence on any individual partner.", "D. Specific investments improve the investor's alternative trading opportunities."], answer: 1, exp: "Tính đặc thù tài sản cao tạo rủi ro chèn ép (hold-up) vì khoản đầu tư làm suy yếu lựa chọn đàm phán bên ngoài của nhà đầu tư." },
+      { id: 77, q: "Q77. Which condition supports a self-enforcing agreement?", options: ["A. Immediate cheating gains exceed expected losses from future cooperation.", "B. Misconduct leaves expected future trading opportunities and profits unchanged.", "C. Expected losses from future cooperative business exceed immediate gains from cheating.", "D. Anonymous one-off exchange provides no credible sanctions against misconduct."], answer: 2, exp: "Thỏa thuận tự thực thi (self-enforcing agreement) bền vững khi tổn thất kỳ vọng từ việc mất hợp tác tương lai lớn hơn lợi ích tức thời của việc gian lận." },
+      { id: 78, q: "Q78. Which statement about institutions and development is most accurate?", options: ["A. Macroeconomic policy operates independently of institutional capacity and enforcement.", "B. Education spending guarantees productive skills without changes in accountability.", "C. Institutional quality influences how investment, education, and policy translate into outcomes.", "D. Investment produces identical growth returns under every institutional arrangement."], answer: 2, exp: "Chất lượng thể chế quyết định cách đầu tư, giáo dục và chính sách chuyển hóa thành kết quả phát triển thực tế." },
+      { id: 79, q: "Q79. Which statement about transaction costs is correct?", options: ["A. They disappear whenever the same parties repeat a transaction.", "B. They may occur even when relevant information is symmetric.", "C. They arise only when one party conceals relevant information.", "D. They equal the full price paid for purchased goods."], answer: 1, exp: "Chi phí giao dịch vẫn có thể phát sinh ngay cả khi thông tin là cân xứng giữa các bên." },
+      { id: 80, q: "Q80. Why can joining an international organization strengthen a government's credibility?", options: ["A. Membership removes all domestic problems of policy implementation.", "B. International commitments leave every domestic policy choice entirely unconstrained.", "C. External commitments can make government policy reversals more costly.", "D. Membership guarantees identical economic policies across all participating countries."], answer: 2, exp: "Gia nhập tổ chức quốc tế giúp tăng độ tin cậy của chính phủ vì các cam kết bên ngoài làm cho việc đảo ngược chính sách trở nên tốn kém hơn." }
+    ];
+    let questionsOrder = ORIGINAL_QUESTIONS.map(q => ({
+      ...q,
+      displayOptions: q.options.map((text, idx) => ({ text, originalIndex: idx }))
+    }));
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // ==============================
+    // 2. TOAST & ÂM THANH NOEL
+    // ==============================
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 3000);
+    }
+
+    function playChime(type) {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = type === "correct" ? "triangle" : "sawtooth";
+        osc.frequency.setValueAtTime(type === "correct" ? 659.25 : 220, ctx.currentTime);
+        if (type === "correct") {
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        } else {
+          osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.18);
+        }
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch (e) {
+        // Bỏ qua nếu trình duyệt chặn audio tự động
+      }
+    }
+
+    // ==============================
+    // 3. HIỆU ỨNG NOEL: ĐÈN & TUYẾT RƠI
+    // ==============================
+    function buildLights() {
+      const bar = document.getElementById("lightsBar");
+      if (!bar) return;
+      bar.innerHTML = "";
+      const colors = ["#ef4444", "#22c55e", "#f59e0b", "#38bdf8", "#f43f5e", "#eab308"];
+      const count = Math.max(12, Math.floor(window.innerWidth / 48));
+      for (let i = 0; i < count; i++) {
+        const bulb = document.createElement("div");
+        bulb.className = "light-bulb";
+        const color = colors[i % colors.length];
+        bulb.style.backgroundColor = color;
+        bulb.style.color = color;
+        bulb.style.animationDelay = `${(i * 0.18) % 1.8}s`;
+        bar.appendChild(bulb);
+      }
+    }
+
+    const snowCanvas = document.getElementById("snowCanvas");
+    const snowCtx = snowCanvas ? snowCanvas.getContext("2d") : null;
+    let snowflakes = [];
+
+    function resizeCanvas() {
+      if (!snowCanvas) return;
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+
+    function initSnow() {
+      resizeCanvas();
+      snowflakes = [];
+      const count = Math.min(90, Math.max(35, Math.floor(window.innerWidth / 16)));
+      for (let i = 0; i < count; i++) {
+        snowflakes.push({
+          x: Math.random() * (snowCanvas ? snowCanvas.width : window.innerWidth),
+          y: Math.random() * (snowCanvas ? snowCanvas.height : window.innerHeight),
+          r: Math.random() * 2.8 + 1.2,
+          d: Math.random() * 1.1 + 0.4,
+          drift: Math.random() * 0.8 - 0.4
+        });
+      }
+    }
+
+    function animateSnow() {
+      if (snowCtx && snowCanvas) {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        if (snowEnabled) {
+          snowCtx.fillStyle = "rgba(255, 255, 255, 0.82)";
+          snowCtx.beginPath();
+          for (const f of snowflakes) {
+            snowCtx.moveTo(f.x, f.y);
+            snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            f.y += f.d;
+            f.x += f.drift;
+            if (f.y > snowCanvas.height + 5) {
+              f.y = -5;
+              f.x = Math.random() * snowCanvas.width;
+            }
+            if (f.x > snowCanvas.width + 5) f.x = -5;
+            if (f.x < -5) f.x = snowCanvas.width + 5;
+          }
+          snowCtx.fill();
+        }
+      }
+      requestAnimationFrame(animateSnow);
+    }
+
+    // ==============================
+    // 4. ĐĂNG NHẬP / ĐĂNG KÝ (MÃ SINH VIÊN ĐƯỢC CẤP PHÉP)
+    // ==============================
+    // Dán link Web App Google Apps Script vào đây để đăng ký 1 lần dùng mọi thiết bị
+    const SYNC_API_URL = "";
+
+    const ALLOWED_STUDENT_IDS = new Set([
+      "24050436",
+      "24050402",
+      "24050547",
+      "24050784",
+      "24050447",
+      "24050691"
+    ]);
+
+    const authScreen = document.getElementById("authScreen");
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const welcomeUserText = document.getElementById("welcomeUserText");
+    const startPracticeBtn = document.getElementById("startPracticeBtn");
+    const appContainer = document.getElementById("appContainer");
+    const tabLoginBtn = document.getElementById("tabLoginBtn");
+    const tabRegisterBtn = document.getElementById("tabRegisterBtn");
+    const authNameWrap = document.getElementById("authNameWrap");
+    const authNameInput = document.getElementById("authNameInput");
+    const authStudentIdInput = document.getElementById("authStudentIdInput");
+    const authPasswordInput = document.getElementById("authPasswordInput");
+    const authErrorMsg = document.getElementById("authErrorMsg");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      authErrorMsg.classList.add("hidden");
+      if (mode === "register") {
+        tabRegisterBtn.className = "py-2 rounded-xl text-sm font-bold transition bg-emerald-800 text-white shadow";
+        tabLoginBtn.className = "py-2 rounded-xl text-sm font-bold transition text-slate-700 hover:bg-amber-300/60";
+        authNameWrap.classList.remove("hidden");
+        authSubmitBtn.textContent = "🎁 Tạo tài khoản mới";
+      } else {
+        tabLoginBtn.className = "py-2 rounded-xl text-sm font-bold transition bg-emerald-800 text-white shadow";
+        tabRegisterBtn.className = "py-2 rounded-xl text-sm font-bold transition text-slate-700 hover:bg-amber-300/60";
+        authNameWrap.classList.add("hidden");
+        authSubmitBtn.textContent = "🎄 Đăng nhập ngay";
+      }
+    }
+
+    function showWelcomeScreen(user) {
+      currentUser = user;
+      authScreen.classList.add("hidden");
+      appContainer.classList.add("hidden");
+      welcomeUserText.textContent = `Xin chào ${user.name} (MSV: ${user.studentId})! Sẵn sàng chinh phục trọn bộ 80 câu hỏi gốc với giải thích tiếng Việt chi tiết!`;
+      welcomeScreen.classList.remove("hidden");
+    }
+
+    function enterApp(user) {
+      currentUser = user;
+      document.getElementById("userBadge").textContent = `🎓 ${user.name} (${user.studentId})`;
+      authScreen.classList.add("hidden");
+      welcomeScreen.classList.add("hidden");
+      appContainer.classList.remove("hidden");
+      renderAll();
+    }
+
+    tabLoginBtn.addEventListener("click", () => setAuthMode("login"));
+    tabRegisterBtn.addEventListener("click", () => setAuthMode("register"));
+    startPracticeBtn.addEventListener("click", () => {
+      if (currentUser) {
+        quizMode = "practice";
+        examSubmitted = false;
+        currentIndex = 0;
+        enterApp(currentUser);
+      }
+    });
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authErrorMsg.classList.add("hidden");
+
+      const studentId = authStudentIdInput.value.trim().replace(/\s+/g, "");
+      const password = authPasswordInput.value;
+      const name = authNameInput.value.trim() || `SV ${studentId}`;
+
+      if (!ALLOWED_STUDENT_IDS.has(studentId)) {
+        authErrorMsg.textContent = "mã sinh viên bạn đăng nhập không được cấp phép";
+        authErrorMsg.classList.remove("hidden");
+        return;
+      }
+
+      if (password.length < 6) {
+        authErrorMsg.textContent = "Mật khẩu cần ít nhất 6 ký tự.";
+        authErrorMsg.classList.remove("hidden");
+        return;
+      }
+
+      // Chế độ đồng bộ online qua Google Sheets (đăng ký 1 lần dùng mọi thiết bị)
+      if (SYNC_API_URL) {
+        authSubmitBtn.disabled = true;
+        authSubmitBtn.textContent = "⏳ Đang xử lý...";
+        try {
+          const res = await fetch(SYNC_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: authMode, studentId, password, name })
+          });
+          const data = await res.json();
+          if (!data.ok) {
+            authErrorMsg.textContent = data.message || "Không thể xác thực tài khoản.";
+            authErrorMsg.classList.remove("hidden");
+            return;
+          }
+          const userObj = { name: data.name || name, studentId };
+          if (authMode === "register") {
+            showWelcomeScreen(userObj);
+            showToast("🎁 Đăng ký online thành công! Dùng mọi thiết bị đều đăng nhập được.");
+          } else {
+            enterApp(userObj);
+            showToast(`🎄 Chào mừng ${userObj.name}!`);
+          }
+        } catch (err) {
+          authErrorMsg.textContent = "Lỗi kết nối máy chủ đồng bộ. Vui lòng thử lại sau.";
+          authErrorMsg.classList.remove("hidden");
+        } finally {
+          authSubmitBtn.disabled = false;
+          authSubmitBtn.textContent = authMode === "register" ? "🎁 Tạo tài khoản mới" : "🎄 Đăng nhập ngay";
+        }
+        return;
+      }
+
+      // Chế độ dự phòng: lưu nội bộ trên trình duyệt khi chưa cấu hình SYNC_API_URL
+      const users = JSON.parse(localStorage.getItem("noel_quiz_users") || "{}");
+
+      if (authMode === "register") {
+        if (users[studentId]) {
+          authErrorMsg.textContent = "Mã sinh viên này đã được đăng ký.";
+          authErrorMsg.classList.remove("hidden");
+          return;
+        }
+        users[studentId] = { name, studentId, password };
+        localStorage.setItem("noel_quiz_users", JSON.stringify(users));
+        showWelcomeScreen({ name, studentId });
+        showToast("🎁 Đăng ký thành công!");
+      } else {
+        const u = users[studentId];
+        if (!u || u.password !== password) {
+          authErrorMsg.textContent = "Mã sinh viên hoặc mật khẩu chưa chính xác (hoặc bạn chưa đăng ký).";
+          authErrorMsg.classList.remove("hidden");
+          return;
+        }
+        enterApp({ name: u.name, studentId: u.studentId });
+        showToast(`🎄 Chào mừng ${u.name}!`);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      currentUser = null;
+      appContainer.classList.add("hidden");
+      welcomeScreen.classList.add("hidden");
+      authScreen.classList.remove("hidden");
+    });
+
+    // ==============================
+    // 5. HIỂN THỊ & XỬ LÝ TRẮC NGHIỆM
+    // ==============================
+    function renderModeButtons() {
+      const pBtn = document.getElementById("modePracticeBtn");
+      const eBtn = document.getElementById("modeExamBtn");
+      if (quizMode === "practice") {
+        pBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-emerald-800 text-white shadow";
+        eBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-100 text-slate-800 border border-amber-300 hover:bg-amber-200";
+        document.getElementById("examSubmitWrap").classList.add("hidden");
+      } else {
+        eBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-red-700 text-white shadow";
+        pBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-100 text-slate-800 border border-amber-300 hover:bg-amber-200";
+        document.getElementById("examSubmitWrap").classList.remove("hidden");
+      }
+    }
+
+    function computeStats() {
+      let answered = 0, correct = 0, wrong = 0;
+      for (const q of ORIGINAL_QUESTIONS) {
+        if (userAnswers[q.id] !== undefined) {
+          answered++;
+          if (userAnswers[q.id] === q.answer) correct++;
+          else wrong++;
+        }
+      }
+      return { answered, correct, wrong, percent: answered ? Math.round((correct / answered) * 100) : 0 };
+    }
+
+    function renderStats() {
+      const s = computeStats();
+      document.getElementById("statAnswered").textContent = `${s.answered}/80`;
+      document.getElementById("statCorrect").textContent = (quizMode === "exam" && !examSubmitted) ? "-" : s.correct;
+      document.getElementById("statWrong").textContent = (quizMode === "exam" && !examSubmitted) ? "-" : s.wrong;
+      document.getElementById("statPercent").textContent = (quizMode === "exam" && !examSubmitted) ? "-" : `${s.percent}%`;
+      document.getElementById("progressBar").style.width = `${(s.answered / 80) * 100}%`;
+    }
+
+    function renderQuestion() {
+      const q = questionsOrder[currentIndex];
+      if (!q) return;
+      document.getElementById("questionIndexBadge").textContent = `Câu ${currentIndex + 1} / ${questionsOrder.length}`;
+      document.getElementById("originalQBadge").textContent = `Q${q.id} gốc`;
+      document.getElementById("questionText").textContent = q.q;
+
+      // Reset hộp dịch khi chuyển câu hỏi
+      showTranslation = false;
+      const transBox = document.getElementById("translationBox");
+      const transBtn = document.getElementById("translateBtn");
+      if (transBox) transBox.classList.add("hidden");
+      if (transBtn) transBtn.textContent = "🌐 Dịch câu hỏi";
+
+      const selected = userAnswers[q.id];
+      const reveal = (quizMode === "practice" && selected !== undefined) || (quizMode === "exam" && examSubmitted);
+
+      const container = document.getElementById("optionsContainer");
+      container.innerHTML = "";
+
+      q.displayOptions.forEach((opt, idx) => {
+        const cleanText = opt.text.replace(/^[A-D]\.\s*/i, "").trim();
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn w-full text-left px-4 py-3 rounded-2xl border-2 text-sm font-medium flex items-start gap-3";
+
+        const isSelected = selected === opt.originalIndex;
+        const isCorrect = opt.originalIndex === q.answer;
+
+        if (reveal) {
+          if (isCorrect) {
+            btn.className += " bg-emerald-100 border-emerald-600 text-emerald-950 font-semibold";
+          } else if (isSelected && !isCorrect) {
+            btn.className += " bg-red-100 border-red-600 text-red-950 font-semibold";
+          } else {
+            btn.className += " bg-white/80 border-slate-200 text-slate-600";
+          }
+        } else if (isSelected) {
+          btn.className += " bg-amber-100 border-amber-500 text-slate-900 font-semibold shadow";
+        } else {
+          btn.className += " bg-white border-amber-200 hover:border-emerald-500 hover:bg-emerald-50/40 text-slate-800";
+        }
+
+        btn.innerHTML = `<span class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold ${
+          reveal && isCorrect ? "bg-emerald-600 text-white" :
+          reveal && isSelected && !isCorrect ? "bg-red-600 text-white" :
+          isSelected ? "bg-amber-500 text-white" : "bg-amber-200 text-amber-900"
+        }">${LETTERS[idx]}</span><span class="pt-0.5 leading-snug">${cleanText}</span>`;
+
+        btn.addEventListener("click", () => {
+          if (quizMode === "practice" && userAnswers[q.id] !== undefined) return;
+          if (quizMode === "exam" && examSubmitted) return;
+          userAnswers[q.id] = opt.originalIndex;
+          if (quizMode === "practice") {
+            playChime(opt.originalIndex === q.answer ? "correct" : "wrong");
+          }
+          renderAll();
+        });
+
+        container.appendChild(btn);
+      });
+
+      const expBox = document.getElementById("explanationBox");
+      if (reveal) {
+        const ok = selected === q.answer;
+        const correctLetterIdx = q.displayOptions.findIndex(o => o.originalIndex === q.answer);
+        expBox.className = `mt-5 rounded-2xl border-2 p-4 text-sm leading-relaxed ${
+          ok ? "bg-emerald-50 border-emerald-400 text-emerald-950" : "bg-red-50 border-red-400 text-red-950"
+        }`;
+        expBox.innerHTML = `<div class="font-extrabold mb-1">${ok ? "🎄 Chính xác!" : `❌ Chưa đúng! Đáp án đúng là ${LETTERS[correctLetterIdx]}`}</div><div><strong>Giải thích:</strong> ${q.exp}</div>`;
+        expBox.classList.remove("hidden");
+      } else {
+        expBox.classList.add("hidden");
+      }
+
+      document.getElementById("prevBtn").disabled = currentIndex === 0;
+      document.getElementById("nextBtn").disabled = currentIndex === questionsOrder.length - 1;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("questionGrid");
+      grid.innerHTML = "";
+      questionsOrder.forEach((q, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = idx + 1;
+        const sel = userAnswers[q.id];
+        let cls = "h-8 rounded-lg text-xs font-bold border transition ";
+        if (idx === currentIndex) cls += "ring-2 ring-offset-1 ring-slate-900 ";
+        if (sel !== undefined) {
+          if (quizMode === "exam" && !examSubmitted) {
+            cls += "bg-amber-400 border-amber-500 text-slate-900";
+          } else if (sel === q.answer) {
+            cls += "bg-emerald-600 border-emerald-700 text-white";
+          } else {
+            cls += "bg-red-600 border-red-700 text-white";
+          }
+        } else {
+          cls += "bg-white border-amber-200 text-slate-700 hover:bg-amber-100";
+        }
+        b.className = cls;
+        b.addEventListener("click", () => {
+          currentIndex = idx;
+          renderAll();
+        });
+        grid.appendChild(b);
+      });
+    }
+
+    async function renderScoreboard() {
+      const tbody = document.getElementById("scoreboardBody");
+      let history = JSON.parse(localStorage.getItem("noel_quiz_history") || "[]");
+
+      if (SYNC_API_URL) {
+        try {
+          const res = await fetch(SYNC_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "getScores" })
+          });
+          const data = await res.json();
+          if (data.ok && Array.isArray(data.scores)) {
+            history = data.scores;
+            localStorage.setItem("noel_quiz_history", JSON.stringify(history));
+          }
+        } catch (err) {
+          // Giữ dữ liệu lưu trên máy nếu mất kết nối
+        }
+      }
+
+      tbody.innerHTML = "";
+      if (!history.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Chưa có lượt nộp bài nào. Hãy thử chế độ Thi thử và bấm Nộp bài!</td></tr>`;
+        return;
+      }
+      history.slice().reverse().forEach((h) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="px-3 py-2.5 font-semibold">${h.name}</td>
+          <td class="px-3 py-2.5">${h.studentId || h.phone || "-"}</td>
+          <td class="px-3 py-2.5">${h.mode}</td>
+          <td class="px-3 py-2.5 font-bold text-emerald-700">${h.correct}/80</td>
+          <td class="px-3 py-2.5">${h.percent}%</td>
+          <td class="px-3 py-2.5 text-slate-500">${h.time}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAll() {
+      renderModeButtons();
+      renderStats();
+      renderQuestion();
+      renderGrid();
+      renderScoreboard();
+    }
+
+    // ==============================
+    // 6. SỰ KIỆN NÚT BẤM & PHÍM TẮT
+    // ==============================
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      if (currentIndex > 0) { currentIndex--; renderAll(); }
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (currentIndex < questionsOrder.length - 1) { currentIndex++; renderAll(); }
+    });
+
+    document.getElementById("modePracticeBtn").addEventListener("click", () => {
+      quizMode = "practice";
+      examSubmitted = false;
+      renderAll();
+    });
+
+    document.getElementById("modeExamBtn").addEventListener("click", () => {
+      quizMode = "exam";
+      examSubmitted = false;
+      userAnswers = {};
+      currentIndex = 0;
+      renderAll();
+    });
+
+    document.getElementById("submitExamBtn").addEventListener("click", async () => {
+      examSubmitted = true;
+      const s = computeStats();
+      const record = {
+        name: currentUser ? currentUser.name : "Sinh viên",
+        studentId: currentUser ? currentUser.studentId : "-",
+        mode: "Thi thử",
+        correct: s.correct,
+        percent: s.percent,
+        time: new Date().toLocaleString("vi-VN")
+      };
+      const history = JSON.parse(localStorage.getItem("noel_quiz_history") || "[]");
+      history.push(record);
+      localStorage.setItem("noel_quiz_history", JSON.stringify(history));
+
+      if (SYNC_API_URL) {
+        try {
+          await fetch(SYNC_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "saveScore", ...record })
+          });
+        } catch (err) {
+          // Bỏ qua lỗi mạng tạm thời, điểm vẫn được lưu cục bộ
+        }
+      }
+
+      playChime("correct");
+      showToast(`🎉 Đã nộp bài! Bạn đúng ${s.correct}/80 câu (${s.percent}%)`);
+      renderAll();
+    });
+
+    document.getElementById("shuffleQuestionsBtn").addEventListener("click", () => {
+      questionsOrder = shuffleArray(questionsOrder);
+      currentIndex = 0;
+      showToast("🔀 Đã đảo thứ tự 80 câu hỏi!");
+      renderAll();
+    });
+
+    document.getElementById("shuffleOptionsBtn").addEventListener("click", () => {
+      questionsOrder = questionsOrder.map(q => ({
+        ...q,
+        displayOptions: shuffleArray(q.displayOptions)
+      }));
+      showToast("🎲 Đã đảo thứ tự các đáp án!");
+      renderAll();
+    });
+
+    document.getElementById("resetOrderBtn").addEventListener("click", () => {
+      questionsOrder = ORIGINAL_QUESTIONS.map(q => ({
+        ...q,
+        displayOptions: q.options.map((text, idx) => ({ text, originalIndex: idx }))
+      }));
+      currentIndex = 0;
+      showToast("↺ Đã khôi phục thứ tự gốc!");
+      renderAll();
+    });
+
+    document.getElementById("resetProgressBtn").addEventListener("click", () => {
+      userAnswers = {};
+      examSubmitted = false;
+      currentIndex = 0;
+      showToast("🗑️ Đã xóa bài làm để làm lại từ đầu!");
+      renderAll();
+    });
+
+    document.getElementById("navQuizBtn").addEventListener("click", () => {
+      document.getElementById("quizSection").classList.remove("hidden");
+      document.getElementById("adminSection").classList.add("hidden");
+      document.getElementById("navQuizBtn").className = "px-4 py-2 rounded-xl text-sm font-bold bg-red-700 text-white shadow transition";
+      document.getElementById("navAdminBtn").className = "px-4 py-2 rounded-xl text-sm font-bold bg-amber-100 text-slate-800 hover:bg-amber-200 border border-amber-300 transition";
+    });
+
+    document.getElementById("navAdminBtn").addEventListener("click", () => {
+      document.getElementById("quizSection").classList.add("hidden");
+      document.getElementById("adminSection").classList.remove("hidden");
+      document.getElementById("navAdminBtn").className = "px-4 py-2 rounded-xl text-sm font-bold bg-red-700 text-white shadow transition";
+      document.getElementById("navQuizBtn").className = "px-4 py-2 rounded-xl text-sm font-bold bg-amber-100 text-slate-800 hover:bg-amber-200 border border-amber-300 transition";
+      renderScoreboard();
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const history = JSON.parse(localStorage.getItem("noel_quiz_history") || "[]");
+      if (!history.length) return showToast("Chưa có dữ liệu để xuất CSV.");
+      const csv = ["Ten,MaSV,CheDo,Diem,TyLe,ThoiGian", ...history.map(h => `"${h.name}","${h.studentId || h.phone || "-"}","${h.mode}",${h.correct},${h.percent}%,"${h.time}"`)].join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bang-diem-kinh-te-the-che.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      localStorage.removeItem("noel_quiz_history");
+      renderScoreboard();
+      showToast("Đã xóa lịch sử điểm.");
+    });
+
+    document.getElementById("toggleSoundBtn").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? "🔔 Âm thanh: Bật" : "🔕 Âm thanh: Tắt";
+    });
+
+    document.getElementById("toggleSnowBtn").addEventListener("click", (e) => {
+      snowEnabled = !snowEnabled;
+      e.currentTarget.textContent = snowEnabled ? "❄️ Tuyết: Bật" : "☀️ Tuyết: Tắt";
+    });
+
+    // Dịch nhanh câu hỏi & 4 đáp án sang tiếng Việt (giữ nguyên nội dung gốc)
+    async function translateTextEnToVi(text) {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(text)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      return (data[0] || []).map(part => part[0]).join("");
+    }
+
+    document.getElementById("translateBtn").addEventListener("click", async () => {
+      const q = questionsOrder[currentIndex];
+      if (!q) return;
+      const transBox = document.getElementById("translationBox");
+      const transBtn = document.getElementById("translateBtn");
+
+      if (showTranslation) {
+        showTranslation = false;
+        transBox.classList.add("hidden");
+        transBtn.textContent = "🌐 Dịch câu hỏi";
+        return;
+      }
+
+      transBox.classList.remove("hidden");
+      if (translationCache[q.id]) {
+        transBox.innerHTML = translationCache[q.id];
+        showTranslation = true;
+        transBtn.textContent = "🙈 Ẩn bản dịch";
+        return;
+      }
+
+      transBtn.disabled = true;
+      transBtn.textContent = "⏳ Đang dịch...";
+      transBox.innerHTML = `<div class="text-sky-700 italic">Đang dịch câu hỏi và đáp án sang tiếng Việt...</div>`;
+
+      try {
+        const cleanQ = q.q.replace(/^Q\d+[:.]\s*/i, "").trim();
+        const optsText = q.displayOptions.map((o, i) => `${LETTERS[i]}. ${o.text.replace(/^[A-D]\.\s*/i, "").trim()}`);
+        const [viQ, ...viOpts] = await Promise.all([
+          translateTextEnToVi(cleanQ),
+          ...optsText.map(t => translateTextEnToVi(t))
+        ]);
+        const html = `
+          <div class="font-bold text-sky-900 mb-2">🌐 Bản dịch tiếng Việt (tham khảo):</div>
+          <div class="font-semibold mb-2">${viQ}</div>
+          <ul class="space-y-1 text-xs sm:text-sm text-sky-900/90">
+            ${viOpts.map(line => `<li>${line}</li>`).join("")}
+          </ul>
+        `;
+        translationCache[q.id] = html;
+        transBox.innerHTML = html;
+        showTranslation = true;
+        transBtn.textContent = "🙈 Ẩn bản dịch";
+      } catch (err) {
+        transBox.innerHTML = `<div class="text-red-600">Không thể dịch tự động lúc này (kiểm tra kết nối mạng). Bạn có thể xem phần giải thích tiếng Việt sau khi chọn đáp án.</div>`;
+        transBtn.textContent = "🌐 Dịch câu hỏi";
+      } finally {
+        transBtn.disabled = false;
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (appContainer.classList.contains("hidden")) return;
+      if (e.key === "ArrowLeft" && currentIndex > 0) { currentIndex--; renderAll(); }
+      if (e.key === "ArrowRight" && currentIndex < questionsOrder.length - 1) { currentIndex++; renderAll(); }
+    });
+
+    window.addEventListener("resize", () => {
+      buildLights();
+      resizeCanvas();
+    });
+
+    window.addEventListener("load", () => {
+      buildLights();
+      initSnow();
+      animateSnow();
+    });
+  </script>
+</body>
+</html>
