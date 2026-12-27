@@ -101,7 +101,6 @@
         <p class="text-slate-600 text-sm mt-1">Đăng nhập bằng mã sinh viên để lưu tiến độ & lịch sử điểm số</p>
       </div>
 
-      <!-- Chuyển tab Đăng nhập / Đăng ký -->
       <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-amber-200/70 mb-5">
         <button id="tabLoginBtn" type="button" class="py-2 rounded-xl text-sm font-bold transition bg-emerald-800 text-white shadow">Đăng nhập</button>
         <button id="tabRegisterBtn" type="button" class="py-2 rounded-xl text-sm font-bold transition text-slate-700 hover:bg-amber-300/60">Đăng ký</button>
@@ -132,7 +131,7 @@
     </div>
   </div>
 
-  <!-- Màn hình chào "Bắt đầu Luyện Tập Kinh Tế Thể Chế" sau khi đăng ký / đăng nhập -->
+  <!-- Màn hình chào sau khi đăng ký / đăng nhập -->
   <div id="welcomeScreen" class="hidden relative z-20 min-h-[calc(100vh-44px)] flex items-center justify-center p-4">
     <div class="glass-card w-full max-w-lg rounded-3xl shadow-2xl border-2 border-amber-400/60 p-6 sm:p-10 text-center">
       <div class="text-5xl mb-3">🎅🎄</div>
@@ -151,8 +150,8 @@
           <div class="text-slate-600 font-semibold">Câu hỏi gốc</div>
         </div>
         <div class="rounded-2xl bg-white border border-amber-200 p-3">
-          <div class="font-extrabold text-emerald-700 text-base">100%</div>
-          <div class="text-slate-600 font-semibold">Nội dung nguyên bản</div>
+          <div class="font-extrabold text-emerald-700 text-base">4 Bộ Đề</div>
+          <div class="text-slate-600 font-semibold">20 câu / thang 10</div>
         </div>
         <div class="rounded-2xl bg-white border border-amber-200 p-3">
           <div class="font-extrabold text-amber-600 text-base">Noel</div>
@@ -199,16 +198,43 @@
         </div>
       </div>
 
-      <!-- Tab chuyển giữa Làm bài và Bảng điểm nhóm -->
+      <!-- Tab chuyển giữa Làm bài, Thi theo bộ đề và Bảng điểm nhóm -->
       <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-amber-300/60">
         <button id="navQuizBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-red-700 text-white shadow transition">
           📝 Làm bài trắc nghiệm
         </button>
+        <button id="navSetsBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-100 text-slate-800 hover:bg-amber-200 border border-amber-300 transition">
+          📚 Thi theo bộ đề (4 bộ)
+        </button>
         <button id="navAdminBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-100 text-slate-800 hover:bg-amber-200 border border-amber-300 transition">
-          🏆 Bảng điểm nhóm
+          🏆 Bảng xếp hạng
         </button>
       </div>
     </header>
+
+    <!-- Khu vực Chọn 4 Bộ đề (mỗi bộ 20 câu ngẫu nhiên từ 80 câu gốc, chấm thang 10) -->
+    <section id="setsSection" class="hidden space-y-5">
+      <div class="glass-card rounded-3xl shadow-2xl border-2 border-amber-400/60 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 pb-4 border-b border-amber-200">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-red-700">📚 Thi theo bộ đề (4 bộ × 20 câu)</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              80 câu hỏi gốc được chia ngẫu nhiên không trùng lặp thành 4 bộ đề. Mỗi câu đúng được <strong>0.5 điểm</strong> (thang điểm 10).
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="reshuffleSetsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold shadow transition">
+              🔀 Chia lại 4 bộ đề
+            </button>
+            <button id="backToFullQuizBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold shadow transition">
+              ← Quay lại đủ 80 câu
+            </button>
+          </div>
+        </div>
+
+        <div id="setsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
 
     <!-- Khu vực Trắc nghiệm -->
     <section id="quizSection" class="space-y-5">
@@ -221,6 +247,9 @@
             </button>
             <button id="modeExamBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">
               ⏱️ Chế độ Thi thử
+            </button>
+            <button id="openSetsBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-700 hover:bg-indigo-600 text-white shadow transition">
+              📚 Thi theo bộ đề
             </button>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -240,6 +269,14 @@
               🗑️ Làm lại từ đầu
             </button>
           </div>
+        </div>
+
+        <!-- Banner nhỏ khi đang làm 1 trong 4 bộ đề -->
+        <div id="activeSetBanner" class="hidden mb-3 rounded-2xl bg-indigo-50 border border-indigo-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <span id="activeSetBannerText" class="font-bold text-indigo-900">📚 Đang làm Bộ đề 1 (20 câu • Thang điểm 10)</span>
+          <button id="exitSetBtn" type="button" class="px-3 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold transition">
+            Đổi bộ đề / Về 80 câu
+          </button>
         </div>
 
         <!-- Thống kê nhanh -->
@@ -271,7 +308,7 @@
       <!-- Thẻ Câu hỏi chính -->
       <div class="glass-card rounded-3xl shadow-2xl border-2 border-amber-400/60 p-5 sm:p-7">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-amber-200">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <span id="questionIndexBadge" class="px-3 py-1 rounded-full bg-red-700 text-white text-xs font-bold">Câu 1 / 80</span>
             <span id="originalQBadge" class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-bold">Q1 gốc</span>
             <button id="translateBtn" type="button" class="px-2.5 py-1 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow transition">
@@ -287,12 +324,12 @@
 
         <h2 id="questionText" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5"></h2>
 
-        <!-- Hộp hiển thị bản dịch tiếng Việt (tùy chọn bật/tắt) -->
+        <!-- Hộp hiển thị bản dịch tiếng Việt -->
         <div id="translationBox" class="hidden mb-5 rounded-2xl bg-sky-50 border border-sky-200 p-4 text-sm text-sky-950 leading-relaxed"></div>
 
         <div id="optionsContainer" class="space-y-3"></div>
 
-        <!-- Hộp Giải thích / Chú thích -->
+        <!-- Hộp Giải thích -->
         <div id="explanationBox" class="hidden mt-5 rounded-2xl border-2 p-4 text-sm leading-relaxed"></div>
 
         <!-- Nút điều hướng Trước / Sau -->
@@ -307,10 +344,10 @@
         </div>
       </div>
 
-      <!-- Lưới chọn nhanh 80 câu -->
+      <!-- Lưới chọn nhanh câu hỏi -->
       <div class="glass-card rounded-3xl shadow-xl border border-amber-400/50 p-4 sm:p-5">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-bold text-slate-800">🎄 Danh sách 80 câu hỏi</h3>
+          <h3 id="questionGridTitle" class="text-sm font-bold text-slate-800">🎄 Danh sách 80 câu hỏi</h3>
           <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
             <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span>Đúng</span>
             <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-600 inline-block"></span>Sai</span>
@@ -321,13 +358,13 @@
       </div>
     </section>
 
-    <!-- Khu vực Bảng điểm nhóm -->
+    <!-- Khu vực Bảng xếp hạng nhóm -->
     <section id="adminSection" class="hidden space-y-5">
       <div class="glass-card rounded-3xl shadow-2xl border-2 border-amber-400/60 p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <h2 class="text-xl font-extrabold text-red-700">🏆 Bảng xếp hạng thành viên</h2>
-            <p class="text-xs text-slate-600">Xếp hạng từ điểm cao đến thấp (bao gồm cả Luyện tập & Thi thử)</p>
+            <p class="text-xs text-slate-600">Tự động cập nhật & xếp hạng từ điểm cao đến thấp (Luyện tập, Thi thử & 4 Bộ đề)</p>
           </div>
           <div class="flex gap-2">
             <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">
@@ -358,15 +395,16 @@
       </div>
     </section>
 
-    <!-- Hộp thoại Tổng kết điểm sau khi nộp bài -->
-    <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="glass-card w-full max-w-md rounded-3xl shadow-2xl border-2 border-amber-400 p-6 text-center">
+    <!-- Hộp thoại Tổng kết điểm + Bảng xếp hạng nhanh ngay sau khi nộp bài -->
+    <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div class="glass-card w-full max-w-lg rounded-3xl shadow-2xl border-2 border-amber-400 p-5 sm:p-6 text-center my-auto">
         <div class="text-5xl mb-2">🎉🎄</div>
         <h3 class="font-noel text-3xl font-bold text-red-700 mb-1">Tổng kết kết quả bài làm</h3>
         <p id="resultModeBadge" class="inline-block px-3 py-1 rounded-full bg-emerald-800 text-white text-xs font-bold mb-4">
           Phương thức: Luyện tập
         </p>
-        <div class="grid grid-cols-2 gap-3 mb-5 text-sm">
+
+        <div class="grid grid-cols-2 gap-2.5 mb-4 text-sm">
           <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3">
             <div class="text-xs text-emerald-700 font-semibold">Số câu đúng</div>
             <div id="resCorrect" class="text-2xl font-extrabold text-emerald-700">0</div>
@@ -381,18 +419,40 @@
           </div>
           <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3">
             <div class="text-xs text-sky-700 font-semibold">Tổng điểm / Tỷ lệ</div>
-            <div id="resPercent" class="text-2xl font-extrabold text-sky-700">0%</div>
+            <div id="resPercent" class="text-xl font-extrabold text-sky-700">0%</div>
           </div>
         </div>
+
+        <!-- Bảng xếp hạng mini hiển thị ngay khi nộp đề xong -->
+        <div class="text-left mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs sm:text-sm font-extrabold text-red-700">🏆 Bảng xếp hạng hiện tại (Top 5)</h4>
+            <span class="text-[11px] text-slate-500">Tự đồng bộ Google Sheet</span>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border border-amber-200 bg-white">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-amber-100 text-slate-800 font-bold">
+                <tr>
+                  <th class="px-2.5 py-2">Hạng</th>
+                  <th class="px-2.5 py-2">Thành viên</th>
+                  <th class="px-2.5 py-2">Đề</th>
+                  <th class="px-2.5 py-2">Điểm</th>
+                </tr>
+              </thead>
+              <tbody id="modalLeaderboardBody" class="divide-y divide-amber-100"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="flex flex-col sm:flex-row gap-2">
-          <button id="closeResultModalBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold transition">
+          <button id="closeResultModalBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-bold transition">
             Xem lại bài làm
           </button>
-          <button id="retryWrongFromModalBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 text-sm font-bold shadow transition">
+          <button id="retryWrongFromModalBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs sm:text-sm font-bold shadow transition">
             🔄 Làm lại câu sai
           </button>
-          <button id="viewLeaderboardBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-sm font-bold shadow transition">
-            🏆 Xem bảng xếp hạng
+          <button id="viewLeaderboardBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs sm:text-sm font-bold shadow transition">
+            🏆 Bảng xếp hạng đầy đủ
           </button>
         </div>
       </div>
@@ -411,6 +471,8 @@
     let authMode = "login";
     let currentUser = null;
     let quizMode = "practice"; // "practice" | "exam"
+    let activeSetNumber = null; // null = đủ 80 câu | 1..4 = Bộ đề tương ứng (20 câu)
+    let examSets = []; // Mảng 4 bộ đề, mỗi bộ 20 câu ngẫu nhiên không trùng lặp
     let examSubmitted = false;
     let currentIndex = 0;
     let userAnswers = {};
@@ -418,6 +480,7 @@
     let snowEnabled = true;
     const translationCache = {};
     let showTranslation = false;
+
     const ORIGINAL_QUESTIONS = [
       { id: 1, q: "Q1: What is a key function of adjustment clauses in relational contracts?", options: ["A. To prohibit changes regardless of altered trading conditions.", "B. To confirm all future contractual events were predicted.", "C. To establish procedures for responding to unforeseen circumstances.", "D. To prevent communication after the agreement is signed."], answer: 2, exp: "Điều khoản điều chỉnh (adjustment clauses) trong hợp đồng quan hệ giúp thiết lập quy trình phản ứng và thích nghi khi có tình huống bất ngờ xảy ra." },
       { id: 2, q: "Q2: Which statement best describes individuals under bounded rationality?", options: ["A. They select randomly because meaningful reasoning is impossible.", "B. They reason with limited information and cognitive capacity.", "C. They possess complete foresight about all future events.", "D. They choose without responding to any economic incentives."], answer: 1, exp: "Duy lý có giới hạn (bounded rationality) nghĩa là con người vẫn suy luận có mục đích nhưng bị giới hạn bởi thông tin và năng lực nhận thức." },
@@ -500,6 +563,7 @@
       { id: 79, q: "Q79. Which statement about transaction costs is correct?", options: ["A. They disappear whenever the same parties repeat a transaction.", "B. They may occur even when relevant information is symmetric.", "C. They arise only when one party conceals relevant information.", "D. They equal the full price paid for purchased goods."], answer: 1, exp: "Chi phí giao dịch vẫn có thể phát sinh ngay cả khi thông tin là cân xứng giữa các bên." },
       { id: 80, q: "Q80. Why can joining an international organization strengthen a government's credibility?", options: ["A. Membership removes all domestic problems of policy implementation.", "B. International commitments leave every domestic policy choice entirely unconstrained.", "C. External commitments can make government policy reversals more costly.", "D. Membership guarantees identical economic policies across all participating countries."], answer: 2, exp: "Gia nhập tổ chức quốc tế giúp tăng độ tin cậy của chính phủ vì các cam kết bên ngoài làm cho việc đảo ngược chính sách trở nên tốn kém hơn." }
     ];
+
     let questionsOrder = ORIGINAL_QUESTIONS.map(q => ({
       ...q,
       displayOptions: q.options.map((text, idx) => ({ text, originalIndex: idx }))
@@ -512,6 +576,17 @@
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
       return copy;
+    }
+
+    // Chia 80 câu gốc thành 4 bộ đề ngẫu nhiên không trùng lặp (20 câu / bộ)
+    function generateExamSets() {
+      const shuffled = shuffleArray(ORIGINAL_QUESTIONS);
+      examSets = [0, 1, 2, 3].map(i =>
+        shuffled.slice(i * 20, (i + 1) * 20).map(q => ({
+          ...q,
+          displayOptions: q.options.map((text, idx) => ({ text, originalIndex: idx }))
+        }))
+      );
     }
 
     // ==============================
@@ -625,7 +700,6 @@
     // ==============================
     // 4. ĐĂNG NHẬP / ĐĂNG KÝ (MÃ SINH VIÊN ĐƯỢC CẤP PHÉP)
     // ==============================
-    // Dán link Web App Google Apps Script vào đây để đăng ký 1 lần dùng mọi thiết bị
     const SYNC_API_URL = "https://script.google.com/macros/s/AKfycbxw4QCpUT5vaucTEnzEcGl8SpgSMgy8ocodon4LzV8D41q-7PhKfruB62OSenkCZy7U/exec";
     const ALLOWED_STUDENT_IDS = new Set([
       "24050436",
@@ -681,6 +755,7 @@
       authScreen.classList.add("hidden");
       welcomeScreen.classList.add("hidden");
       appContainer.classList.remove("hidden");
+      showSection("quiz");
       renderAll();
     }
 
@@ -688,6 +763,7 @@
     tabRegisterBtn.addEventListener("click", () => setAuthMode("register"));
     startPracticeBtn.addEventListener("click", () => {
       if (currentUser) {
+        activeSetNumber = null;
         quizMode = "practice";
         examSubmitted = false;
         currentIndex = 0;
@@ -715,7 +791,6 @@
         return;
       }
 
-      // Chế độ đồng bộ online qua Google Sheets (đăng ký 1 lần dùng mọi thiết bị)
       if (SYNC_API_URL) {
         authSubmitBtn.disabled = true;
         authSubmitBtn.textContent = "⏳ Đang xử lý...";
@@ -749,9 +824,7 @@
         return;
       }
 
-      // Chế độ dự phòng: lưu nội bộ trên trình duyệt khi chưa cấu hình SYNC_API_URL
       const users = JSON.parse(localStorage.getItem("noel_quiz_users") || "{}");
-
       if (authMode === "register") {
         if (users[studentId]) {
           authErrorMsg.textContent = "Mã sinh viên này đã được đăng ký.";
@@ -782,7 +855,85 @@
     });
 
     // ==============================
-    // 5. HIỂN THỊ & XỬ LÝ TRẮC NGHIỆM
+    // 5. CHUYỂN MÀN HÌNH & 4 BỘ ĐỀ
+    // ==============================
+    function showSection(section) {
+      const quizEl = document.getElementById("quizSection");
+      const setsEl = document.getElementById("setsSection");
+      const adminEl = document.getElementById("adminSection");
+      const nQuiz = document.getElementById("navQuizBtn");
+      const nSets = document.getElementById("navSetsBtn");
+      const nAdmin = document.getElementById("navAdminBtn");
+
+      const activeCls = "px-4 py-2 rounded-xl text-sm font-bold bg-red-700 text-white shadow transition";
+      const idleCls = "px-4 py-2 rounded-xl text-sm font-bold bg-amber-100 text-slate-800 hover:bg-amber-200 border border-amber-300 transition";
+
+      quizEl.classList.toggle("hidden", section !== "quiz");
+      setsEl.classList.toggle("hidden", section !== "sets");
+      adminEl.classList.toggle("hidden", section !== "admin");
+
+      nQuiz.className = section === "quiz" ? activeCls : idleCls;
+      nSets.className = section === "sets" ? activeCls : idleCls;
+      nAdmin.className = section === "admin" ? activeCls : idleCls;
+
+      if (section === "sets") renderSetsGrid();
+      if (section === "admin") renderScoreboard();
+    }
+
+    function renderSetsGrid() {
+      const grid = document.getElementById("setsGrid");
+      if (!grid) return;
+      if (examSets.length !== 4) generateExamSets();
+      grid.innerHTML = "";
+      const icons = ["🎄", "🎅", "🎁", "⭐"];
+      examSets.forEach((setQuestions, idx) => {
+        const setNum = idx + 1;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "text-left rounded-2xl bg-white hover:bg-emerald-50 border-2 border-amber-300 hover:border-emerald-600 p-5 shadow-md hover:shadow-xl transition flex flex-col gap-2";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-2xl">${icons[idx]}</span>
+            <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">20 câu • 10 điểm</span>
+          </div>
+          <div class="text-lg font-extrabold text-slate-900">Bộ đề ${setNum}</div>
+          <div class="text-xs text-slate-600">20 câu ngẫu nhiên từ 80 câu hỏi gốc • Chấm thang điểm 10 (0.5 điểm/câu)</div>
+          <div class="mt-1 text-xs font-bold text-emerald-700">Bắt đầu làm Bộ đề ${setNum} →</div>
+        `;
+        card.addEventListener("click", () => {
+          activeSetNumber = setNum;
+          questionsOrder = setQuestions.map(q => ({
+            ...q,
+            displayOptions: q.options.map((text, i) => ({ text, originalIndex: i }))
+          }));
+          userAnswers = {};
+          quizMode = "exam";
+          examSubmitted = false;
+          currentIndex = 0;
+          showSection("quiz");
+          showToast(`📚 Đang làm Bộ đề ${setNum} (20 câu • Thang điểm 10)`);
+          renderAll();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function returnToFull80() {
+      activeSetNumber = null;
+      questionsOrder = ORIGINAL_QUESTIONS.map(q => ({
+        ...q,
+        displayOptions: q.options.map((text, idx) => ({ text, originalIndex: idx }))
+      }));
+      userAnswers = {};
+      examSubmitted = false;
+      currentIndex = 0;
+      showSection("quiz");
+      showToast("↺ Đã quay lại trọn bộ 80 câu hỏi gốc!");
+      renderAll();
+    }
+
+    // ==============================
+    // 6. HIỂN THỊ & XỬ LÝ TRẮC NGHIỆM
     // ==============================
     function renderModeButtons() {
       const pBtn = document.getElementById("modePracticeBtn");
@@ -794,28 +945,46 @@
         eBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-red-700 text-white shadow";
         pBtn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-100 text-slate-800 border border-amber-300 hover:bg-amber-200";
       }
-      document.getElementById("examSubmitWrap").classList.remove("hidden");
+
+      const banner = document.getElementById("activeSetBanner");
+      const bannerText = document.getElementById("activeSetBannerText");
+      const gridTitle = document.getElementById("questionGridTitle");
+      if (activeSetNumber) {
+        banner.classList.remove("hidden");
+        bannerText.textContent = `📚 Đang làm Bộ đề ${activeSetNumber} (20 câu ngẫu nhiên • Thang điểm 10)`;
+        gridTitle.textContent = `🎄 Danh sách 20 câu - Bộ đề ${activeSetNumber}`;
+      } else {
+        banner.classList.add("hidden");
+        gridTitle.textContent = `🎄 Danh sách ${questionsOrder.length} câu hỏi`;
+      }
     }
 
     function computeStats() {
+      const list = activeSetNumber ? questionsOrder : ORIGINAL_QUESTIONS;
       let answered = 0, correct = 0, wrong = 0;
-      for (const q of ORIGINAL_QUESTIONS) {
+      for (const q of list) {
         if (userAnswers[q.id] !== undefined) {
           answered++;
           if (userAnswers[q.id] === q.answer) correct++;
           else wrong++;
         }
       }
-      return { answered, correct, wrong, percent: answered ? Math.round((correct / answered) * 100) : 0 };
+      return {
+        total: list.length,
+        answered,
+        correct,
+        wrong,
+        percent: answered ? Math.round((correct / answered) * 100) : 0
+      };
     }
 
     function renderStats() {
       const s = computeStats();
-      document.getElementById("statAnswered").textContent = `${s.answered}/80`;
+      document.getElementById("statAnswered").textContent = `${s.answered}/${s.total}`;
       document.getElementById("statCorrect").textContent = (quizMode === "exam" && !examSubmitted) ? "-" : s.correct;
       document.getElementById("statWrong").textContent = (quizMode === "exam" && !examSubmitted) ? "-" : s.wrong;
       document.getElementById("statPercent").textContent = (quizMode === "exam" && !examSubmitted) ? "-" : `${s.percent}%`;
-      document.getElementById("progressBar").style.width = `${(s.answered / 80) * 100}%`;
+      document.getElementById("progressBar").style.width = `${s.total ? (s.answered / s.total) * 100 : 0}%`;
     }
 
     function renderQuestion() {
@@ -825,7 +994,6 @@
       document.getElementById("originalQBadge").textContent = `Q${q.id} gốc`;
       document.getElementById("questionText").textContent = q.q;
 
-      // Reset hộp dịch khi chuyển câu hỏi
       showTranslation = false;
       const transBox = document.getElementById("translationBox");
       const transBtn = document.getElementById("translateBtn");
@@ -927,10 +1095,8 @@
       });
     }
 
-    async function renderScoreboard() {
-      const tbody = document.getElementById("scoreboardBody");
+    async function fetchScoresHistory() {
       let history = JSON.parse(localStorage.getItem("noel_quiz_history") || "[]");
-
       if (SYNC_API_URL) {
         try {
           const res = await fetch(SYNC_API_URL, {
@@ -944,9 +1110,39 @@
             localStorage.setItem("noel_quiz_history", JSON.stringify(history));
           }
         } catch (err) {
-          // Giữ dữ liệu lưu trên máy nếu mất kết nối
+          // Giữ dữ liệu cục bộ nếu mất kết nối
         }
       }
+      return history;
+    }
+
+    function renderMiniLeaderboard(history) {
+      const tbody = document.getElementById("modalLeaderboardBody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      if (!history.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="px-3 py-3 text-center text-slate-500">Chưa có dữ liệu xếp hạng.</td></tr>`;
+        return;
+      }
+      const ranked = history.slice().sort((a, b) => (b.percent - a.percent) || (b.correct - a.correct)).slice(0, 5);
+      ranked.forEach((h, idx) => {
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        const isSet = String(h.mode || "").includes("Bộ đề");
+        const scoreText = isSet ? `${(h.correct * 0.5).toFixed(1)}/10` : `${h.correct}/80 (${h.percent}%)`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="px-2.5 py-2 font-extrabold">${medal}</td>
+          <td class="px-2.5 py-2 font-semibold">${h.name}</td>
+          <td class="px-2.5 py-2 text-[11px] text-slate-600">${h.mode}</td>
+          <td class="px-2.5 py-2 font-bold text-emerald-700">${scoreText}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function renderScoreboard() {
+      const tbody = document.getElementById("scoreboardBody");
+      const history = await fetchScoresHistory();
 
       tbody.innerHTML = "";
       if (!history.length) {
@@ -954,14 +1150,17 @@
         return;
       }
 
-      // Sắp xếp bảng xếp hạng: điểm đúng cao hơn xếp trước
-      const ranked = history.slice().sort((a, b) => (b.correct - a.correct) || (b.percent - a.percent));
-
+      const ranked = history.slice().sort((a, b) => (b.percent - a.percent) || (b.correct - a.correct));
       ranked.forEach((h, idx) => {
         const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
-        const modeBadge = h.mode === "Thi thử"
+        const isSet = String(h.mode || "").includes("Bộ đề");
+        const modeBadge = isSet
+          ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold text-[11px]">📚 ${h.mode}</span>`
+          : h.mode === "Thi thử"
           ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold text-[11px]">⏱️ Thi thử</span>`
           : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">🎁 Luyện tập</span>`;
+
+        const scoreText = isSet ? `${(h.correct * 0.5).toFixed(1)}/10 (${h.correct}/20)` : `${h.correct}/80`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
@@ -969,7 +1168,7 @@
           <td class="px-3 py-2.5 font-semibold">${h.name}</td>
           <td class="px-3 py-2.5">${h.studentId || h.phone || "-"}</td>
           <td class="px-3 py-2.5">${modeBadge}</td>
-          <td class="px-3 py-2.5 font-bold text-emerald-700">${h.correct}/80</td>
+          <td class="px-3 py-2.5 font-bold text-emerald-700">${scoreText}</td>
           <td class="px-3 py-2.5">${h.percent}%</td>
           <td class="px-3 py-2.5 text-slate-500">${h.time}</td>
         `;
@@ -986,7 +1185,7 @@
     }
 
     // ==============================
-    // 6. SỰ KIỆN NÚT BẤM & PHÍM TẮT
+    // 7. SỰ KIỆN NÚT BẤM & PHÍM TẮT
     // ==============================
     document.getElementById("prevBtn").addEventListener("click", () => {
       if (currentIndex > 0) { currentIndex--; renderAll(); }
@@ -1012,9 +1211,11 @@
     document.getElementById("submitExamBtn").addEventListener("click", async () => {
       examSubmitted = true;
       const s = computeStats();
-      const modeLabel = quizMode === "exam" ? "Thi thử" : "Luyện tập";
-      const unanswered = ORIGINAL_QUESTIONS.length - s.answered;
-      const totalPercent = Math.round((s.correct / ORIGINAL_QUESTIONS.length) * 100);
+      const totalQ = activeSetNumber ? 20 : ORIGINAL_QUESTIONS.length;
+      const modeLabel = activeSetNumber ? `Bộ đề ${activeSetNumber}` : (quizMode === "exam" ? "Thi thử" : "Luyện tập");
+      const unanswered = totalQ - s.answered;
+      const totalPercent = Math.round((s.correct / totalQ) * 100);
+      const score10 = (s.correct * 0.5).toFixed(1);
 
       const record = {
         name: currentUser ? currentUser.name : "Sinh viên",
@@ -1024,6 +1225,7 @@
         percent: totalPercent,
         time: new Date().toLocaleString("vi-VN")
       };
+
       const history = JSON.parse(localStorage.getItem("noel_quiz_history") || "[]");
       history.push(record);
       localStorage.setItem("noel_quiz_history", JSON.stringify(history));
@@ -1040,16 +1242,19 @@
         }
       }
 
-      // Hiển thị hộp thoại tổng kết kết quả
-      document.getElementById("resultModeBadge").textContent = `Phương thức: ${modeLabel}`;
+      // Hiển thị hộp thoại tổng kết kết quả + bảng xếp hạng Top 5 ngay lập tức
+      document.getElementById("resultModeBadge").textContent = `Phương thức: ${modeLabel}${activeSetNumber ? " (Thang điểm 10)" : ""}`;
       document.getElementById("resCorrect").textContent = s.correct;
       document.getElementById("resWrong").textContent = s.wrong;
       document.getElementById("resUnanswered").textContent = unanswered;
-      document.getElementById("resPercent").textContent = `${s.correct}/80 (${totalPercent}%)`;
+      document.getElementById("resPercent").textContent = activeSetNumber ? `${score10}/10 (${totalPercent}%)` : `${s.correct}/80 (${totalPercent}%)`;
+
+      const latestHistory = await fetchScoresHistory();
+      renderMiniLeaderboard(latestHistory);
       document.getElementById("resultModal").classList.remove("hidden");
 
       playChime("correct");
-      showToast(`🎉 Đã nộp bài (${modeLabel})! Bạn đúng ${s.correct}/80 câu (${totalPercent}%)`);
+      showToast(activeSetNumber ? `🎉 Đã nộp ${modeLabel}! Điểm của bạn: ${score10}/10` : `🎉 Đã nộp bài (${modeLabel})! Bạn đúng ${s.correct}/80 câu (${totalPercent}%)`);
       renderAll();
     });
 
@@ -1059,20 +1264,19 @@
 
     document.getElementById("viewLeaderboardBtn").addEventListener("click", () => {
       document.getElementById("resultModal").classList.add("hidden");
-      document.getElementById("navAdminBtn").click();
+      showSection("admin");
     });
 
     function startRetryWrong() {
-      const wrongQuestions = ORIGINAL_QUESTIONS.filter(
+      const pool = activeSetNumber ? questionsOrder : ORIGINAL_QUESTIONS;
+      const wrongQuestions = pool.filter(
         q => userAnswers[q.id] !== undefined && userAnswers[q.id] !== q.answer
       );
       if (!wrongQuestions.length) {
         showToast("🎉 Chưa có câu sai nào để làm lại!");
         return;
       }
-      wrongQuestions.forEach(q => {
-        delete userAnswers[q.id];
-      });
+      wrongQuestions.forEach(q => { delete userAnswers[q.id]; });
       questionsOrder = wrongQuestions.map(q => ({
         ...q,
         displayOptions: q.options.map((text, idx) => ({ text, originalIndex: idx }))
@@ -1091,7 +1295,7 @@
     document.getElementById("shuffleQuestionsBtn").addEventListener("click", () => {
       questionsOrder = shuffleArray(questionsOrder);
       currentIndex = 0;
-      showToast("🔀 Đã đảo thứ tự 80 câu hỏi!");
+      showToast("🔀 Đã đảo thứ tự câu hỏi!");
       renderAll();
     });
 
@@ -1104,15 +1308,9 @@
       renderAll();
     });
 
-    document.getElementById("resetOrderBtn").addEventListener("click", () => {
-      questionsOrder = ORIGINAL_QUESTIONS.map(q => ({
-        ...q,
-        displayOptions: q.options.map((text, idx) => ({ text, originalIndex: idx }))
-      }));
-      currentIndex = 0;
-      showToast("↺ Đã khôi phục thứ tự gốc!");
-      renderAll();
-    });
+    document.getElementById("resetOrderBtn").addEventListener("click", returnToFull80);
+    document.getElementById("backToFullQuizBtn").addEventListener("click", returnToFull80);
+    document.getElementById("exitSetBtn").addEventListener("click", () => showSection("sets"));
 
     document.getElementById("resetProgressBtn").addEventListener("click", () => {
       userAnswers = {};
@@ -1122,20 +1320,16 @@
       renderAll();
     });
 
-    document.getElementById("navQuizBtn").addEventListener("click", () => {
-      document.getElementById("quizSection").classList.remove("hidden");
-      document.getElementById("adminSection").classList.add("hidden");
-      document.getElementById("navQuizBtn").className = "px-4 py-2 rounded-xl text-sm font-bold bg-red-700 text-white shadow transition";
-      document.getElementById("navAdminBtn").className = "px-4 py-2 rounded-xl text-sm font-bold bg-amber-100 text-slate-800 hover:bg-amber-200 border border-amber-300 transition";
+    document.getElementById("reshuffleSetsBtn").addEventListener("click", () => {
+      generateExamSets();
+      renderSetsGrid();
+      showToast("🔀 Đã chia lại 4 bộ đề ngẫu nhiên không trùng lặp!");
     });
 
-    document.getElementById("navAdminBtn").addEventListener("click", () => {
-      document.getElementById("quizSection").classList.add("hidden");
-      document.getElementById("adminSection").classList.remove("hidden");
-      document.getElementById("navAdminBtn").className = "px-4 py-2 rounded-xl text-sm font-bold bg-red-700 text-white shadow transition";
-      document.getElementById("navQuizBtn").className = "px-4 py-2 rounded-xl text-sm font-bold bg-amber-100 text-slate-800 hover:bg-amber-200 border border-amber-300 transition";
-      renderScoreboard();
-    });
+    document.getElementById("navQuizBtn").addEventListener("click", () => showSection("quiz"));
+    document.getElementById("navSetsBtn").addEventListener("click", () => showSection("sets"));
+    document.getElementById("openSetsBtn").addEventListener("click", () => showSection("sets"));
+    document.getElementById("navAdminBtn").addEventListener("click", () => showSection("admin"));
 
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       const history = JSON.parse(localStorage.getItem("noel_quiz_history") || "[]");
@@ -1166,7 +1360,7 @@
       e.currentTarget.textContent = snowEnabled ? "❄️ Tuyết: Bật" : "☀️ Tuyết: Tắt";
     });
 
-    // Dịch nhanh câu hỏi & 4 đáp án sang tiếng Việt (giữ nguyên nội dung gốc)
+    // Dịch nhanh câu hỏi & 4 đáp án sang tiếng Việt
     async function translateTextEnToVi(text) {
       const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(text)}`;
       const res = await fetch(url);
