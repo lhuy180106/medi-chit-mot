@@ -98,7 +98,7 @@
       <div class="text-center mb-6">
         <div class="text-4xl mb-2">🎄</div>
         <h1 class="font-noel text-4xl font-bold text-red-700 tracking-wide">Chào mừng mùa Giáng sinh!</h1>
-        <p class="text-slate-600 text-sm mt-1">Đăng nhập bằng mã sinh viên để lưu tiến độ & lịch sử điểm số</p>
+        <p class="text-slate-600 text-sm mt-1">Đăng nhập bằng mã sinh viên (tối đa 8 chữ số)</p>
       </div>
 
       <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-amber-200/70 mb-5">
@@ -114,7 +114,7 @@
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Mã sinh viên</label>
-          <input id="authStudentIdInput" type="text" required inputmode="numeric" placeholder="Ví dụ: 24050436" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <input id="authStudentIdInput" type="text" required inputmode="numeric" maxlength="8" placeholder="Ví dụ: 24050436" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
         </div>
 
         <div>
@@ -198,7 +198,7 @@
         </div>
       </div>
 
-      <!-- Tab chuyển giữa Làm bài, Thi theo bộ đề và Bảng điểm nhóm -->
+      <!-- Tab chuyển giữa Làm bài, Thi theo bộ đề và Bảng xếp hạng -->
       <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-amber-300/60">
         <button id="navQuizBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-red-700 text-white shadow transition">
           📝 Làm bài trắc nghiệm
@@ -271,7 +271,7 @@
           </div>
         </div>
 
-        <!-- Banner nhỏ khi đang làm 1 trong 4 bộ đề -->
+        <!-- Banner khi đang làm 1 trong 4 bộ đề -->
         <div id="activeSetBanner" class="hidden mb-3 rounded-2xl bg-indigo-50 border border-indigo-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <span id="activeSetBannerText" class="font-bold text-indigo-900">📚 Đang làm Bộ đề 1 (20 câu • Thang điểm 10)</span>
           <button id="exitSetBtn" type="button" class="px-3 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold transition">
@@ -698,22 +698,12 @@
     }
 
     // ==============================
-    // 4. ĐĂNG NHẬP / ĐĂNG KÝ (MÃ SINH VIÊN ĐƯỢC CẤP PHÉP)
+    // 4. ĐĂNG NHẬP / ĐĂNG KÝ (MÃ SINH VIÊN TỐI ĐA 8 CHỮ SỐ)
     // ==============================
     const SYNC_API_URL = "https://script.google.com/macros/s/AKfycbxw4QCpUT5vaucTEnzEcGl8SpgSMgy8ocodon4LzV8D41q-7PhKfruB62OSenkCZy7U/exec";
-    const ALLOWED_STUDENT_IDS = new Set([
-      "24050436",
-      "24050402",
-      "24050547",
-      "24050784",
-      "24050447",
-      "24050691",
-      "24050596",
-      "24050645",
-      "24050767",
-      "24050501",
-      "24050569"
-    ]);
+    const STUDENT_ID_PATTERN = /^\d{1,8}$/;
+    let sessionToken = null;
+    let sessionCheckTimer = null;
 
     const authScreen = document.getElementById("authScreen");
     const welcomeScreen = document.getElementById("welcomeScreen");
@@ -761,6 +751,43 @@
       appContainer.classList.remove("hidden");
       showSection("quiz");
       renderAll();
+      startSessionWatcher();
+    }
+
+    function stopSessionWatcher() {
+      if (sessionCheckTimer) {
+        clearInterval(sessionCheckTimer);
+        sessionCheckTimer = null;
+      }
+    }
+
+    function startSessionWatcher() {
+      stopSessionWatcher();
+      if (!SYNC_API_URL || !sessionToken || !currentUser) return;
+      sessionCheckTimer = setInterval(async () => {
+        if (!currentUser || !sessionToken) return;
+        try {
+          const res = await fetch(SYNC_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "checkSession",
+              studentId: currentUser.studentId,
+              sessionToken
+            })
+          });
+          const data = await res.json();
+          if (data.ok === false) {
+            stopSessionWatcher();
+            currentUser = null;
+            sessionToken = null;
+            appContainer.classList.add("hidden");
+            welcomeScreen.classList.add("hidden");
+            authScreen.classList.remove("hidden");
+            showToast("⚠️ Tài khoản của bạn vừa được đăng nhập trên thiết bị khác!");
+          }
+        } catch (err) {}
+      }, 20000);
     }
 
     tabLoginBtn.addEventListener("click", () => setAuthMode("login"));
@@ -783,8 +810,8 @@
       const password = authPasswordInput.value;
       const name = authNameInput.value.trim() || `SV ${studentId}`;
 
-      if (!ALLOWED_STUDENT_IDS.has(studentId)) {
-        authErrorMsg.textContent = "mã sinh viên bạn đăng nhập không được cấp phép";
+      if (!STUDENT_ID_PATTERN.test(studentId)) {
+        authErrorMsg.textContent = "Mã sinh viên không hợp lệ (chỉ gồm số, tối đa 8 chữ số).";
         authErrorMsg.classList.remove("hidden");
         return;
       }
@@ -811,6 +838,7 @@
             return;
           }
           const userObj = { name: data.name || name, studentId };
+          sessionToken = data.sessionToken || null;
           if (authMode === "register") {
             showWelcomeScreen(userObj);
             showToast("🎁 Đăng ký online thành công! Dùng mọi thiết bị đều đăng nhập được.");
@@ -842,7 +870,7 @@
       } else {
         const u = users[studentId];
         if (!u || u.password !== password) {
-          authErrorMsg.textContent = "Mã sinh viên hoặc mật khẩu chưa chính xác (hoặc bạn chưa đăng ký).";
+          authErrorMsg.textContent = "Mã sinh viên hoặc mật khẩu chưa chính xác.";
           authErrorMsg.classList.remove("hidden");
           return;
         }
@@ -851,8 +879,23 @@
       }
     });
 
-    document.getElementById("logoutBtn").addEventListener("click", () => {
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      stopSessionWatcher();
+      if (SYNC_API_URL && currentUser && sessionToken) {
+        try {
+          await fetch(SYNC_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "logout",
+              studentId: currentUser.studentId,
+              sessionToken
+            })
+          });
+        } catch (err) {}
+      }
       currentUser = null;
+      sessionToken = null;
       appContainer.classList.add("hidden");
       welcomeScreen.classList.add("hidden");
       authScreen.classList.remove("hidden");
@@ -1113,9 +1156,7 @@
             history = data.scores;
             localStorage.setItem("noel_quiz_history", JSON.stringify(history));
           }
-        } catch (err) {
-          // Giữ dữ liệu cục bộ nếu mất kết nối
-        }
+        } catch (err) {}
       }
       return history;
     }
@@ -1241,12 +1282,9 @@
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({ action: "saveScore", ...record })
           });
-        } catch (err) {
-          // Bỏ qua lỗi mạng tạm thời, điểm vẫn được lưu cục bộ
-        }
+        } catch (err) {}
       }
 
-      // Hiển thị hộp thoại tổng kết kết quả + bảng xếp hạng Top 5 ngay lập tức
       document.getElementById("resultModeBadge").textContent = `Phương thức: ${modeLabel}${activeSetNumber ? " (Thang điểm 10)" : ""}`;
       document.getElementById("resCorrect").textContent = s.correct;
       document.getElementById("resWrong").textContent = s.wrong;
@@ -1364,7 +1402,6 @@
       e.currentTarget.textContent = snowEnabled ? "❄️ Tuyết: Bật" : "☀️ Tuyết: Tắt";
     });
 
-    // Dịch nhanh câu hỏi & 4 đáp án sang tiếng Việt
     async function translateTextEnToVi(text) {
       const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(text)}`;
       const res = await fetch(url);
